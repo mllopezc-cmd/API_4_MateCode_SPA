@@ -112,3 +112,49 @@
         animation: none;
     }
 }
+
+/*
+ * Corrección del encabezado para tema claro.
+ * El diseño oscuro original permanece intacto.
+ */
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero {
+    border-color: var(--color-border);
+
+    background:
+        radial-gradient(ellipse at 84% 42%,
+            rgb(196 18 77 / 8%),
+            transparent 43%),
+        linear-gradient(118deg,
+            #ffffff 0%,
+            #fdf5fa 60%,
+            #f5f0fa 100%);
+
+    box-shadow: 0 10px 30px rgb(27 24 48 / 7%);
+}
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero__eyebrow {
+    color: var(--color-primary);
+}
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero h1 {
+    color: var(--color-text);
+}
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero p {
+    color: var(--color-muted);
+}
+
+/* Botón secundario */
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-action--secondary {
+    border-color: var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-action--secondary:hover {
+    border-color: var(--color-accent-purple);
+    background: var(--color-soft-hover);
+    color: var(--color-text);
+}
