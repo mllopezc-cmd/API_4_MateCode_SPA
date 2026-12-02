@@ -217,8 +217,63 @@ export default {
                 summary: emailContent.summary,
             });
         } catch (error) {
+            const errorDetails =
+                error && typeof error === 'object'
+                    ? error as {
+                        name?: unknown;
+                        code?: unknown;
+                        $fault?: unknown;
+                        $metadata?: {
+                            httpStatusCode?: unknown;
+                            requestId?: unknown;
+                            attempts?: unknown;
+                        };
+                        message?: unknown;
+                    }
+                    : {};
+
+            const metadata = errorDetails.$metadata;
+
             const errorName =
-                error instanceof Error ? error.name : '';
+                typeof errorDetails.name === 'string'
+                    ? errorDetails.name
+                    : 'UnknownError';
+
+            const knownErrorCodes = [
+                'SES_INVALID_RECIPIENT',
+                'SES_INVALID_CONTENT',
+                'SES_NOT_CONFIGURED',
+            ];
+
+            const safeMessage =
+                typeof errorDetails.message === 'string' &&
+                    knownErrorCodes.includes(errorDetails.message)
+                    ? errorDetails.message
+                    : undefined;
+
+            console.error('[MateCode SES] Error al enviar resumen', {
+                name: errorName,
+                code:
+                    typeof errorDetails.code === 'string'
+                        ? errorDetails.code
+                        : safeMessage,
+                fault:
+                    typeof errorDetails.$fault === 'string'
+                        ? errorDetails.$fault
+                        : undefined,
+                httpStatusCode:
+                    typeof metadata?.httpStatusCode === 'number'
+                        ? metadata.httpStatusCode
+                        : undefined,
+                requestId:
+                    typeof metadata?.requestId === 'string'
+                        ? metadata.requestId
+                        : undefined,
+                attempts:
+                    typeof metadata?.attempts === 'number'
+                        ? metadata.attempts
+                        : undefined,
+            });
 
             if (errorName === 'MessageRejected') {
                 return jsonResponse(422, {
