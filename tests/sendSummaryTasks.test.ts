@@ -45,9 +45,7 @@ vi.mock('firebase-admin/firestore', () => ({
                     return {
                         collection: (taskCollection: string) => {
                             if (taskCollection !== 'tasks') {
-                                throw new Error(
-                                    'Colección no autorizada',
-                                );
+                                throw new Error('Colección no autorizada');
                             }
 
                             return {
@@ -92,6 +90,7 @@ function makeRequest(
 describe('API segura de resumen de tareas', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+
         vi.stubEnv('EMAIL_DELIVERY_MODE', 'disabled');
         vi.stubEnv(
             'AWS_SES_FROM_EMAIL',
@@ -207,9 +206,11 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(200);
+
         expect(mocks.documentId).toHaveBeenCalledWith(
             'usuario-a',
         );
+
         expect(mocks.documentId).toHaveBeenCalledTimes(1);
 
         const data = await response.json();
@@ -236,19 +237,21 @@ describe('API segura de resumen de tareas', () => {
         expect(mocks.getTasks).not.toHaveBeenCalled();
     });
 
-
     it('no consume cuota ni envía correos en modo simulado', async () => {
         const response = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
         );
 
         expect(response.status).toBe(200);
+
         expect(mocks.reserveSummaryEmailQuota)
             .not.toHaveBeenCalled();
+
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
 
         const body = await response.json();
+
         expect(body.simulated).toBe(true);
     });
 
@@ -278,6 +281,7 @@ describe('API segura de resumen de tareas', () => {
             );
 
         const body = await response.json();
+
         expect(body.simulated).toBe(false);
     });
 
@@ -294,10 +298,12 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(429);
+
         expect(response.headers.get('Retry-After'))
             .toBe('540');
 
         const body = await response.json();
+
         expect(body.retryAfterSeconds).toBe(540);
 
         expect(mocks.sendTaskSummaryEmail)
@@ -316,6 +322,7 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(503);
+
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
     });
@@ -334,6 +341,7 @@ describe('API segura de resumen de tareas', () => {
         expect(response.status).toBe(502);
 
         const body = await response.json();
+
         expect(body.message)
             .not.toContain('Fallo de conexión');
     });
@@ -367,6 +375,7 @@ describe('API segura de resumen de tareas', () => {
         expect(response.status).toBe(503);
 
         const body = await response.json();
+
         expect(body.ok).toBe(false);
     });
 
@@ -378,28 +387,39 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(401);
+
         expect(mocks.reserveSummaryEmailQuota)
             .not.toHaveBeenCalled();
+
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
     });
 
-    it('bloquea destinatarios ajenos al sandbox sin consumir cuota', async () => {
+    it('permite destinatarios distintos del remitente verificado en SES', async () => {
         vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+
         vi.stubEnv(
             'AWS_SES_FROM_EMAIL',
-            'otro@example.com',
+            'remitente@example.com',
         );
 
         const response = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
         );
 
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(200);
+
         expect(mocks.reserveSummaryEmailQuota)
-            .not.toHaveBeenCalled();
+            .toHaveBeenCalledWith(
+                expect.anything(),
+                'usuario-a',
+            );
+
         expect(mocks.sendTaskSummaryEmail)
-            .not.toHaveBeenCalled();
+            .toHaveBeenCalledWith(
+                'usuario@example.com',
+                expect.anything(),
+            );
     });
 
     it('impide el envío real si falta la identidad remitente', async () => {
@@ -411,8 +431,10 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(503);
+
         expect(mocks.reserveSummaryEmailQuota)
             .not.toHaveBeenCalled();
+
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
     });
@@ -460,6 +482,7 @@ describe('Contenido seguro del correo de tareas', () => {
 
         expect(email.html).toContain('&lt;script&gt;');
         expect(email.html).toContain('&amp;');
+
         expect(email.html).not.toContain('<script>');
         expect(email.html).not.toContain('<b>contenido</b>');
     });
@@ -468,9 +491,11 @@ describe('Contenido seguro del correo de tareas', () => {
         const email = buildTaskSummaryEmail([]);
 
         expect(email.summary.total).toBe(0);
+
         expect(email.text).toContain(
             'No tienes tareas registradas.',
         );
+
         expect(email.html).toContain(
             'No tienes tareas registradas.',
         );
