@@ -7,6 +7,8 @@ import {
 
 import { Link } from 'react-router-dom';
 
+import dashboardIllustration from '../../assets/matecode-dashboard.jpg';
+
 import { useAuth } from '../../context/AuthContext';
 import { getAllFirestoreTasks } from '../../services/firestoreTaskService';
 
@@ -16,6 +18,7 @@ import { getDueDateStatus } from '../../utils/taskScheduling';
 import { formatCalendarDate } from '../../utils/dateFormatting';
 
 import './DashboardPremium.css';
+import './DashboardHero.css';
 
 type DashboardIconName =
     | 'total'
@@ -103,13 +106,10 @@ function getEffectiveStatusLabel(task: Task): string {
 
 /**
  * MateCode Premium Cyber-Executive
- * Etapa 8 - Bloques 3 y 4A
+ * Etapa 9 - Panel con ilustración de productividad.
  *
  * Dashboard conectado a Firestore.
- *
- * El cierre de sesión pertenece ahora
- * a PrivateLayout y funciona en todas
- * las rutas privadas.
+ * El cierre de sesión pertenece a PrivateLayout.
  */
 export default function DashboardPage() {
     const { status, user } = useAuth();
@@ -128,10 +128,6 @@ export default function DashboardPage() {
         Boolean(userId) &&
         user?.emailVerified === true;
 
-    /*
-     * Se mantiene la prevención de respuestas
-     * obsoletas durante la carga de tareas.
-     */
     const loadTasks = useCallback(
         async (isRetry = false) => {
             const requestId = ++loadRequestRef.current;
@@ -197,10 +193,8 @@ export default function DashboardPage() {
         };
     }, [loadTasks, userId, user?.emailVerified]);
 
-    /*
-     * Indicadores reales calculados
-     * a partir de las tareas del usuario.
-     */
+    /* Indicadores reales calculados a partir de las tareas. */
+
     const pendingCount = tasks.filter(
         (task) => task.status === 'pendiente',
     ).length;
@@ -217,11 +211,8 @@ export default function DashboardPage() {
         (task) => getDueDateStatus(task) === 'vencida',
     ).length;
 
-    /*
-     * Ordenamiento conservado:
-     * primero tareas con fecha límite
-     * y después tareas sin fecha.
-     */
+    /* Ordenamiento de próximas tareas. */
+
     const upcomingTasks = [...tasks]
         .sort((first, second) => {
             if (
@@ -247,10 +238,8 @@ export default function DashboardPage() {
         })
         .slice(0, 5);
 
-    /*
-     * Distribución actual.
-     * No representa productividad histórica.
-     */
+    /* Distribución actual por estado. */
+
     const totalCount = tasks.length;
 
     const pendingPercentage = totalCount
@@ -291,12 +280,8 @@ export default function DashboardPage() {
         void loadTasks(true);
     }
 
-    /*
-     * Tarjeta de próxima tarea.
-     *
-     * Se mantienen las clases anteriores
-     * y los estilos del bloque 3.
-     */
+    /* Tarjeta de próxima tarea. */
+
     function renderTaskLink(task: Task) {
         const dueDateStatus = getDueDateStatus(task);
 
@@ -424,13 +409,11 @@ export default function DashboardPage() {
                     className="dashboard-hero__visual"
                     aria-hidden="true"
                 >
-                    <div className="dashboard-hero__orbit">
-                        <div className="dashboard-hero__orbit-inner">
-                            <span>MC</span>
-                        </div>
-                    </div>
-
-                    <div className="dashboard-hero__light" />
+                    <img
+                        className="dashboard-hero__image"
+                        src={dashboardIllustration}
+                        alt=""
+                    />
                 </div>
             </header>
 

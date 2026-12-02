@@ -1,0 +1,103 @@
+/*
+ * MATECODE PREMIUM CYBER-EXECUTIVE
+ * Etapa 9 - Imagen y apariencia del encabezado.
+ *
+ * Estilos exclusivos de la cabecera del panel.
+ * DashboardPremium.css permanece intacto.
+ */
+
+/* Contenedor de la ilustración */
+
+.dashboard-page--premium .dashboard-hero__visual {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 190px;
+    padding: 5px;
+
+    overflow: hidden;
+
+    border: 1px solid rgb(255 255 255 / 55%);
+    border-radius: 18px;
+
+    background: #ffffff;
+
+    box-shadow: 0 12px 28px rgb(0 0 0 / 18%);
+
+    pointer-events: none;
+}
+
+/* Imagen del panel */
+
+.dashboard-page--premium .dashboard-hero__image {
+    display: block;
+
+    width: 100%;
+    max-width: 320px;
+    height: 100%;
+
+    object-fit: contain;
+
+    mix-blend-mode: multiply;
+}
+
+/* Tema claro: encabezado */
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero {
+    border-color: #e0bbd3;
+
+    background:
+        radial-gradient(ellipse at 84% 42%,
+            rgb(196 18 77 / 9%),
+            transparent 43%),
+        linear-gradient(118deg,
+            #ffffff 0%,
+            #fdf2f8 60%,
+            #f5effb 100%);
+
+    box-shadow: 0 10px 30px rgb(27 24 48 / 7%);
+}
+
+/* Textos del encabezado en tema claro */
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero__eyebrow {
+    color: var(--color-primary);
+}
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero h1 {
+    color: var(--color-text);
+}
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-hero p {
+    color: var(--color-muted);
+}
+
+/* Botón secundario en tema claro */
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-action--secondary {
+    border-color: var(--color-border);
+
+    background: var(--color-surface);
+
+    color: var(--color-text);
+}
+
+:root[data-theme='light'] .dashboard-page--premium .dashboard-action--secondary:hover {
+    border-color: var(--color-accent-purple);
+
+    background: var(--color-soft-hover);
+
+    color: var(--color-text);
+}
+
+/* Adaptación móvil: conserva el comportamiento existente */
+
+@media (max-width: 700px) {
+    .dashboard-page--premium .dashboard-hero__visual {
+        display: none;
+    }
+}
