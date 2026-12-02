@@ -32,10 +32,7 @@ function jsonResponse(
         headers['Retry-After'] = String(retryAfterSeconds);
     }
 
-    return Response.json(body, {
-        status,
-        headers,
-    });
+    return Response.json(body, { status, headers });
 }
 
 export default {
@@ -53,10 +50,7 @@ export default {
         const tokenMatch =
             /^Bearer ([^\s]+)$/.exec(authorization);
 
-        if (
-            !tokenMatch ||
-            tokenMatch[1].length > 8192
-        ) {
+        if (!tokenMatch || tokenMatch[1].length > 8192) {
             return jsonResponse(401, {
                 ok: false,
                 message: 'Debes iniciar sesión.',
@@ -76,7 +70,6 @@ export default {
         }
 
         const auth = getAuth(app);
-
 
         let user;
         let authStep = 'verifyIdToken';
@@ -109,7 +102,6 @@ export default {
             });
         }
 
-
         if (
             user.disabled ||
             !user.emailVerified ||
@@ -122,30 +114,19 @@ export default {
             });
         }
 
-        // Protección temporal de SES Sandbox:
-        // solo permite envíos al correo verificado en SES.
-        if (process.env.EMAIL_DELIVERY_MODE === 'ses') {
-            const sandboxEmail =
-                process.env.AWS_SES_FROM_EMAIL;
-
-            if (!sandboxEmail) {
-                return jsonResponse(503, {
-                    ok: false,
-                    message:
-                        'El servicio de correo no está configurado.',
-                });
-            }
-
-            if (
-                user.email.trim().toLowerCase() !==
-                sandboxEmail.trim().toLowerCase()
-            ) {
-                return jsonResponse(403, {
-                    ok: false,
-                    message:
-                        'El envío por correo está limitado a la cuenta de pruebas autorizada.',
-                });
-            }
+        // En producción, SES requiere un remitente
+        // configurado y verificado.
+        // El destinatario será el correo verificado
+        // del usuario autenticado mediante Firebase.
+        if (
+            process.env.EMAIL_DELIVERY_MODE === 'ses' &&
+            !process.env.AWS_SES_FROM_EMAIL?.trim()
+        ) {
+            return jsonResponse(503, {
+                ok: false,
+                message:
+                    'El servicio de correo no está configurado.',
+            });
         }
 
         const db = getFirestore(app);
@@ -184,7 +165,7 @@ export default {
             });
         }
 
-        // Reservar cuota antes de solicitar un envío real.
+        // Reservar cuota antes de solicitar el envío real.
         try {
             const quota = await reserveSummaryEmailQuota(
                 db,
@@ -219,8 +200,7 @@ export default {
                 emailContent,
             );
 
-            // No informar éxito si el adaptador
-            // no confirmó la aceptación de SES.
+            // No informar éxito si SES no aceptó el envío.
             if (delivery.status !== 'accepted') {
                 return jsonResponse(503, {
                     ok: false,
@@ -244,7 +224,7 @@ export default {
                 return jsonResponse(422, {
                     ok: false,
                     message:
-                        'Amazon SES rechazó el mensaje. Comprueba que el remitente y el destinatario estén verificados en la misma región.',
+                        'Amazon SES rechazó el mensaje. Comprueba la configuración y verificación del remitente.',
                 });
             }
 
