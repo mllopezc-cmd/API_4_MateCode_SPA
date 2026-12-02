@@ -2,8 +2,8 @@
  * MATECODE PREMIUM CYBER-EXECUTIVE
  * Etapa 9 - Inicio público.
  *
- * Diseño responsive con ilustración JPG.
- * Compatible con los temas globales de MateCode.
+ * Ilustración WebP con transparencia real.
+ * Compatible con los temas globales.
  */
 
 /* Contenedor principal */
@@ -44,8 +44,12 @@
 
     min-height: 400px;
 
-    /* Evita una segunda superficie sobre la tarjeta principal. */
+    /* Evita la superficie interior heredada del tema global. */
+    padding: 0;
+    border: 0;
+    border-radius: 0;
     background: transparent;
+    box-shadow: none;
 }
 
 /* Contenido */
@@ -53,7 +57,6 @@
 .home-page--premium .home-page__content {
     position: relative;
     z-index: 2;
-
     min-width: 0;
 }
 
@@ -65,7 +68,6 @@
 
 .home-page--premium .home-page__eyebrow {
     display: inline-block;
-
     margin: 0 0 17px;
 
     color: var(--color-link);
@@ -101,7 +103,7 @@
     line-height: 1.7;
 }
 
-/* Navegación de acciones */
+/* Navegación */
 
 .home-page.home-page--premium .home-actions {
     position: relative;
@@ -120,11 +122,10 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-
     gap: 12px;
 }
 
-/* Estilos compartidos de enlaces */
+/* Enlaces compartidos */
 
 .home-page.home-page--premium .home-actions__link {
     display: inline-flex;
@@ -134,7 +135,6 @@
 
     min-width: 0;
     min-height: 48px;
-
     padding: 12px 20px;
 
     border: 1px solid transparent;
@@ -158,8 +158,6 @@
         transform 180ms ease;
 }
 
-/* Iconos */
-
 .home-page--premium .home-actions__link svg {
     width: 19px;
     height: 19px;
@@ -168,7 +166,7 @@
     transition: transform 180ms ease;
 }
 
-/* Botón principal */
+/* Botón iniciar sesión */
 
 .home-page.home-page--premium .home-actions__link--primary {
     border-color: #ce1656;
@@ -233,7 +231,6 @@
 
 .home-page.home-page--premium .home-actions__link--secondary {
     min-height: 43px;
-
     padding: 10px 15px;
 
     border-color: var(--color-border);
@@ -255,10 +252,20 @@
     transform: translateY(-2px);
 }
 
-/* Imagen JPG de la página inicial */
+.home-page.home-page--premium .home-actions__link:active {
+    transform: translateY(0) scale(0.98);
+}
+
+.home-page.home-page--premium .home-actions__link:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 4px;
+}
+
+/* Imagen WebP transparente */
 
 .home-page--premium .home-page__visual {
     position: relative;
+    isolation: isolate;
 
     display: flex;
     align-items: center;
@@ -266,16 +273,32 @@
 
     min-width: 0;
     width: 100%;
-    padding: 7px;
 
-    overflow: hidden;
+    padding: 0;
+    overflow: visible;
 
-    border: 1px solid var(--color-border);
-    border-radius: 18px;
+    border: 0;
+    border-radius: 0;
 
-    background: #ffffff;
+    background: transparent;
+    box-shadow: none;
+}
 
-    box-shadow: 0 16px 34px rgb(0 0 0 / 16%);
+.home-page--premium .home-page__visual::before {
+    position: absolute;
+    z-index: -1;
+
+    width: 78%;
+    aspect-ratio: 1;
+
+    border-radius: 50%;
+
+    background: radial-gradient(circle,
+            rgb(154 0 255 / 12%) 0%,
+            rgb(211 21 88 / 7%) 45%,
+            transparent 72%);
+
+    content: '';
 }
 
 .home-page--premium .home-page__illustration {
@@ -285,11 +308,12 @@
     max-width: 620px;
     height: auto;
 
-    border-radius: 12px;
-
     object-fit: contain;
+    mix-blend-mode: normal;
 
-    animation: matecode-float 6s ease-in-out infinite;
+    filter: drop-shadow(0 16px 25px rgb(0 0 0 / 17%));
+
+    animation: matecode-home-float 6s ease-in-out infinite;
 }
 
 /* Tema claro */
@@ -298,14 +322,20 @@
     --home-page-glow: rgb(196 18 77 / 7%);
 }
 
-:root[data-theme='light'] .home-page--premium .home-page__visual {
-    border-color: var(--color-border);
-    box-shadow: 0 12px 28px rgb(27 24 48 / 8%);
+:root[data-theme='light'] .home-page--premium .home-page__visual::before {
+    background: radial-gradient(circle,
+            rgb(154 0 255 / 9%) 0%,
+            rgb(196 18 77 / 5%) 45%,
+            transparent 72%);
+}
+
+:root[data-theme='light'] .home-page--premium .home-page__illustration {
+    filter: drop-shadow(0 15px 25px rgb(27 24 48 / 12%));
 }
 
 /* Animación */
 
-@keyframes matecode-float {
+@keyframes matecode-home-float {
 
     0%,
     100% {
@@ -313,11 +343,11 @@
     }
 
     50% {
-        transform: translateY(-8px);
+        transform: translateY(-7px);
     }
 }
 
-/* Adaptación para tablets */
+/* Tablet */
 
 @media (max-width: 850px) {
     .home-page.home-page--premium {
@@ -359,20 +389,14 @@
     }
 }
 
-/* Adaptación para móviles */
+/* Móvil */
 
 @media (max-width: 600px) {
     .home-page.home-page--premium {
         width: calc(100% - 24px);
-
         margin: 16px auto;
         padding: 27px 19px;
-
         border-radius: 18px;
-    }
-
-    .home-page--premium .home-hero {
-        gap: 17px;
     }
 
     .home-page--premium .home-page__eyebrow {
@@ -395,7 +419,6 @@
     }
 
     .home-page--premium .home-actions__primary {
-        display: flex;
         flex-direction: column;
         align-items: stretch;
 

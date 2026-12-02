@@ -7,7 +7,7 @@ import {
 
 import { Link } from 'react-router-dom';
 
-import dashboardIllustration from '../../assets/matecode-dashboard.jpg';
+import dashboardIllustration from '../../assets/matecode-dashboard.webp';
 
 import { useAuth } from '../../context/AuthContext';
 import { getAllFirestoreTasks } from '../../services/firestoreTaskService';
@@ -109,7 +109,10 @@ function getEffectiveStatusLabel(task: Task): string {
  * Etapa 9 - Panel con ilustración de productividad.
  *
  * Dashboard conectado a Firestore.
- * El cierre de sesión pertenece a PrivateLayout.
+ *
+ * El cierre de sesión pertenece ahora
+ * a PrivateLayout y funciona en todas
+ * las rutas privadas.
  */
 export default function DashboardPage() {
     const { status, user } = useAuth();
@@ -128,6 +131,10 @@ export default function DashboardPage() {
         Boolean(userId) &&
         user?.emailVerified === true;
 
+    /*
+     * Se mantiene la prevención de respuestas
+     * obsoletas durante la carga de tareas.
+     */
     const loadTasks = useCallback(
         async (isRetry = false) => {
             const requestId = ++loadRequestRef.current;
@@ -193,8 +200,10 @@ export default function DashboardPage() {
         };
     }, [loadTasks, userId, user?.emailVerified]);
 
-    /* Indicadores reales calculados a partir de las tareas. */
-
+    /*
+     * Indicadores reales calculados
+     * a partir de las tareas del usuario.
+     */
     const pendingCount = tasks.filter(
         (task) => task.status === 'pendiente',
     ).length;
@@ -211,8 +220,11 @@ export default function DashboardPage() {
         (task) => getDueDateStatus(task) === 'vencida',
     ).length;
 
-    /* Ordenamiento de próximas tareas. */
-
+    /*
+     * Ordenamiento conservado:
+     * primero tareas con fecha límite
+     * y después tareas sin fecha.
+     */
     const upcomingTasks = [...tasks]
         .sort((first, second) => {
             if (
@@ -238,8 +250,10 @@ export default function DashboardPage() {
         })
         .slice(0, 5);
 
-    /* Distribución actual por estado. */
-
+    /*
+     * Distribución actual.
+     * No representa productividad histórica.
+     */
     const totalCount = tasks.length;
 
     const pendingPercentage = totalCount
@@ -280,8 +294,12 @@ export default function DashboardPage() {
         void loadTasks(true);
     }
 
-    /* Tarjeta de próxima tarea. */
-
+    /*
+     * Tarjeta de próxima tarea.
+     *
+     * Se mantienen las clases anteriores
+     * y los estilos del bloque 3.
+     */
     function renderTaskLink(task: Task) {
         const dueDateStatus = getDueDateStatus(task);
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-import homeIllustration from '../../assets/matecode-home.jpg';
+import homeIllustration from '../../assets/matecode-home.webp';
 
 import './HomePage.css';
 
@@ -109,7 +109,7 @@ export default function HomePage() {
                     <img
                         className="home-page__illustration"
                         src={homeIllustration}
-                        alt="Tablero de productividad con tarjetas de tareas y seguimiento de actividades"
+                        alt="Ilustración de MateCode con un tablero interactivo para organizar tareas y proyectos"
                     />
                 </div>
             </section>
