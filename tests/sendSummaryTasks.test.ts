@@ -58,7 +58,7 @@ vi.mock('firebase-admin/firestore', () => ({
     }),
 }));
 
-vi.mock('../api/_sesEmailSender', () => ({
+vi.mock('../api/_gmailEmailSender', () => ({
     sendTaskSummaryEmail:
         mocks.sendTaskSummaryEmail,
 }));
@@ -87,13 +87,15 @@ describe('API segura de resumen de tareas', () => {
 
         vi.stubEnv('EMAIL_DELIVERY_MODE', 'disabled');
         vi.stubEnv(
-            'AWS_SES_FROM_EMAIL',
+            'GMAIL_SMTP_USER',
             'usuario@example.com',
         );
 
+        vi.stubEnv('GMAIL_SMTP_APP_PASSWORD', 'contrasena-app-de-prueba');
+
         mocks.sendTaskSummaryEmail.mockResolvedValue({
             status: 'accepted',
-            messageId: 'ses-test-message-id',
+            messageId: 'gmail-test-message-id',
         });
 
         mocks.getServerFirebaseApp.mockReturnValue({
@@ -243,7 +245,7 @@ describe('API segura de resumen de tareas', () => {
     });
 
     it('solicita el envío al correo verificado del usuario autenticado', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
 
         const response = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
@@ -267,7 +269,7 @@ describe('API segura de resumen de tareas', () => {
     });
 
     it('permite solicitar varios resúmenes consecutivos', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
 
         const firstResponse = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
@@ -299,8 +301,8 @@ describe('API segura de resumen de tareas', () => {
         );
     });
 
-    it('controla un error del servicio SES', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+    it('controla un error del servicio Gmail SMTP', async () => {
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
 
         mocks.sendTaskSummaryEmail.mockRejectedValue(
             new Error('Fallo de conexión'),
@@ -318,11 +320,10 @@ describe('API segura de resumen de tareas', () => {
             .not.toContain('Fallo de conexión');
     });
 
-    it('reconoce el rechazo de mensajes por SES', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+    it('reconoce el rechazo de mensajes por Gmail SMTP', async () => {
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
 
-        const error = new Error('Destinatario rechazado');
-        error.name = 'MessageRejected';
+        const error = new Error('GMAIL_NOT_ACCEPTED');
 
         mocks.sendTaskSummaryEmail.mockRejectedValue(error);
 
@@ -330,11 +331,11 @@ describe('API segura de resumen de tareas', () => {
             makeRequest('POST', 'Bearer token-valido'),
         );
 
-        expect(response.status).toBe(422);
+        expect(response.status).toBe(502);
     });
 
     it('no informa éxito cuando el envío sigue simulado', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
 
         mocks.sendTaskSummaryEmail.mockResolvedValue({
             status: 'simulated',
@@ -352,7 +353,7 @@ describe('API segura de resumen de tareas', () => {
     });
 
     it('no envía el resumen si el usuario no está autenticado', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
 
         const response = await handler.fetch(
             makeRequest(),
@@ -364,11 +365,11 @@ describe('API segura de resumen de tareas', () => {
             .not.toHaveBeenCalled();
     });
 
-    it('permite destinatarios distintos del remitente verificado en SES', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
+    it('permite destinatarios distintos del remitente SMTP', async () => {
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
 
         vi.stubEnv(
-            'AWS_SES_FROM_EMAIL',
+            'GMAIL_SMTP_USER',
             'remitente@example.com',
         );
 
@@ -385,9 +386,9 @@ describe('API segura de resumen de tareas', () => {
             );
     });
 
-    it('impide el envío real si falta la identidad remitente', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
-        vi.stubEnv('AWS_SES_FROM_EMAIL', '');
+    it('impide el envío real si falta el usuario SMTP', async () => {
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
+        vi.stubEnv('GMAIL_SMTP_USER', '');
 
         const response = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
@@ -397,6 +398,18 @@ describe('API segura de resumen de tareas', () => {
 
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
+    });
+
+    it('impide el envio real si falta la contraseña SMTP', async () => {
+        vi.stubEnv('EMAIL_DELIVERY_MODE', 'gmail');
+        vi.stubEnv('GMAIL_SMTP_APP_PASSWORD', '');
+
+        const response = await handler.fetch(
+            makeRequest('POST', 'Bearer token-valido'),
+        );
+
+        expect(response.status).toBe(503);
+        expect(mocks.sendTaskSummaryEmail).not.toHaveBeenCalled();
     });
 });
 

@@ -3,7 +3,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 import { getServerFirebaseApp } from './_firebaseAdmin.js';
 import { buildTaskSummaryEmail } from './_taskEmailContent.js';
-import { sendTaskSummaryEmail } from './_sesEmailSender.js';
+import { sendTaskSummaryEmail } from './_gmailEmailSender.js';
 
 type SummaryResponse = {
     ok: boolean;
@@ -17,15 +17,10 @@ type SummaryResponse = {
     };
 };
 
-function jsonResponse(
-    status: number,
-    body: SummaryResponse,
-): Response {
+function jsonResponse(status: number, body: SummaryResponse): Response {
     return Response.json(body, {
         status,
-        headers: {
-            'Cache-Control': 'no-store',
-        },
+        headers: { 'Cache-Control': 'no-store' },
     });
 }
 
@@ -38,11 +33,8 @@ export default {
             });
         }
 
-        const authorization =
-            request.headers.get('authorization') ?? '';
-
-        const tokenMatch =
-            /^Bearer ([^\s]+)$/.exec(authorization);
+        const authorization = request.headers.get('authorization') ?? '';
+        const tokenMatch = /^Bearer ([^\s]+)$/.exec(authorization);
 
         if (!tokenMatch || tokenMatch[1].length > 8192) {
             return jsonResponse(401, {
@@ -52,35 +44,26 @@ export default {
         }
 
         let app;
-
         try {
             app = getServerFirebaseApp();
         } catch {
             return jsonResponse(503, {
                 ok: false,
-                message:
-                    'El servicio de resúmenes no está configurado.',
+                message: 'El servicio de resúmenes no está configurado.',
             });
         }
 
         const auth = getAuth(app);
-
         let user;
         let authStep = 'verifyIdToken';
 
         try {
-            const decodedToken = await auth.verifyIdToken(
-                tokenMatch[1],
-                true,
-            );
-
+            const decodedToken = await auth.verifyIdToken(tokenMatch[1], true);
             authStep = 'getUser';
             user = await auth.getUser(decodedToken.uid);
         } catch (error) {
             const errorCode =
-                error &&
-                    typeof error === 'object' &&
-                    'code' in error
+                error && typeof error === 'object' && 'code' in error
                     ? String(error.code)
                     : 'unknown';
 
@@ -91,41 +74,32 @@ export default {
 
             return jsonResponse(401, {
                 ok: false,
-                message:
-                    'Tu sesión no es válida. Inicia sesión nuevamente.',
+                message: 'Tu sesión no es válida. Inicia sesión nuevamente.',
             });
         }
 
-        if (
-            user.disabled ||
-            !user.emailVerified ||
-            !user.email
-        ) {
+        if (user.disabled || !user.emailVerified || !user.email) {
             return jsonResponse(403, {
                 ok: false,
-                message:
-                    'Debes tener una cuenta activa y el correo verificado.',
+                message: 'Debes tener una cuenta activa y el correo verificado.',
             });
         }
 
-        // SES requiere un remitente configurado y verificado.
-        // El destinatario es el correo verificado del usuario autenticado.
+        // El remitente se configura solo en el servidor; el destinatario
+        // siempre es el correo verificado del usuario autenticado.
         if (
-            process.env.EMAIL_DELIVERY_MODE === 'ses' &&
-            !process.env.AWS_SES_FROM_EMAIL?.trim()
+            process.env.EMAIL_DELIVERY_MODE === 'gmail' &&
+            (!process.env.GMAIL_SMTP_USER?.trim() ||
+                !process.env.GMAIL_SMTP_APP_PASSWORD?.trim())
         ) {
             return jsonResponse(503, {
                 ok: false,
-                message:
-                    'El servicio de correo no está configurado.',
+                message: 'El servicio de correo no está configurado.',
             });
         }
 
         const db = getFirestore(app);
-
-        let emailContent: ReturnType<
-            typeof buildTaskSummaryEmail
-        >;
+        let emailContent: ReturnType<typeof buildTaskSummaryEmail>;
 
         try {
             const snapshot = await db
@@ -140,36 +114,31 @@ export default {
         } catch {
             return jsonResponse(503, {
                 ok: false,
-                message:
-                    'No fue posible consultar las tareas. Inténtalo más tarde.',
+                message: 'No fue posible consultar las tareas. Inténtalo más tarde.',
             });
         }
 
-        // Modo seguro predeterminado: no realiza envíos reales.
-        if (process.env.EMAIL_DELIVERY_MODE !== 'ses') {
+        // Modo seguro predeterminado: no realiza envios reales.
+        if (process.env.EMAIL_DELIVERY_MODE !== 'gmail') {
             return jsonResponse(200, {
                 ok: true,
                 simulated: true,
-                message:
-                    'Resumen generado en modo de prueba. No se envió ningún correo.',
+                message: 'Resumen generado en modo de prueba. No se envió ningún correo.',
                 summary: emailContent.summary,
             });
         }
 
-        // El usuario puede solicitar el resumen cuando lo necesite.
-        // No existe un límite de frecuencia impuesto por MateCode.
+        // Mantener la solicitud bajo demanda y sin limitador propio.
         try {
             const delivery = await sendTaskSummaryEmail(
                 user.email,
                 emailContent,
             );
 
-            // No informar éxito si SES no aceptó el envío.
             if (delivery.status !== 'accepted') {
                 return jsonResponse(503, {
                     ok: false,
-                    message:
-                        'El servicio de correo no está habilitado.',
+                    message: 'El servicio de correo no está habilitado.',
                 });
             }
 
@@ -177,80 +146,44 @@ export default {
                 ok: true,
                 simulated: false,
                 message:
-                    'Amazon SES aceptó la solicitud de envío. La entrega al destinatario está pendiente de confirmación.',
+                    'Gmail aceptó el envío del resumen. La entrega al destinatario está pendiente de confirmación.',
                 summary: emailContent.summary,
             });
         } catch (error) {
-            const errorDetails =
+            const details =
                 error && typeof error === 'object'
-                    ? error as {
-                        name?: unknown;
-                        code?: unknown;
-                        $fault?: unknown;
-                        $metadata?: {
-                            httpStatusCode?: unknown;
-                            requestId?: unknown;
-                            attempts?: unknown;
-                        };
-                        message?: unknown;
-                    }
+                    ? (error as { name?: unknown; code?: unknown; responseCode?: unknown; message?: unknown })
                     : {};
 
-            const metadata = errorDetails.$metadata;
-
-            const errorName =
-                typeof errorDetails.name === 'string'
-                    ? errorDetails.name
-                    : 'UnknownError';
-
-            const knownErrorCodes = [
-                'SES_INVALID_RECIPIENT',
-                'SES_INVALID_CONTENT',
-                'SES_NOT_CONFIGURED',
+            const knownCodes = [
+                'GMAIL_INVALID_RECIPIENT',
+                'GMAIL_INVALID_CONTENT',
+                'GMAIL_NOT_CONFIGURED',
+                'GMAIL_NOT_ACCEPTED',
             ];
 
-            const safeMessage =
-                typeof errorDetails.message === 'string' &&
-                    knownErrorCodes.includes(errorDetails.message)
-                    ? errorDetails.message
-                    : undefined;
-
-            console.error('[MateCode SES] Error al enviar resumen', {
-                name: errorName,
+            // No registrar credenciales, destinatarios ni mensajes SMTP completos.
+            console.error('[MateCode Gmail] Error al enviar resumen', {
+                name:
+                    typeof details.name === 'string'
+                        ? details.name
+                        : 'UnknownError',
                 code:
-                    typeof errorDetails.code === 'string'
-                        ? errorDetails.code
-                        : safeMessage,
-                fault:
-                    typeof errorDetails.$fault === 'string'
-                        ? errorDetails.$fault
-                        : undefined,
-                httpStatusCode:
-                    typeof metadata?.httpStatusCode === 'number'
-                        ? metadata.httpStatusCode
-                        : undefined,
-                requestId:
-                    typeof metadata?.requestId === 'string'
-                        ? metadata.requestId
-                        : undefined,
-                attempts:
-                    typeof metadata?.attempts === 'number'
-                        ? metadata.attempts
+                    typeof details.code === 'string'
+                        ? details.code
+                        : typeof details.message === 'string' &&
+                            knownCodes.includes(details.message)
+                            ? details.message
+                            : undefined,
+                responseCode:
+                    typeof details.responseCode === 'number'
+                        ? details.responseCode
                         : undefined,
             });
 
-            if (errorName === 'MessageRejected') {
-                return jsonResponse(422, {
-                    ok: false,
-                    message:
-                        'Amazon SES rechazó el mensaje. Comprueba la configuración y verificación del remitente.',
-                });
-            }
-
             return jsonResponse(502, {
                 ok: false,
-                message:
-                    'No fue posible procesar el envío del correo. Inténtalo más tarde.',
+                message: 'No fue posible procesar el envío del correo. Inténtalo más tarde.',
             });
         }
     },
