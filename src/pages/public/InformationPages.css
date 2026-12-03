@@ -1,14 +1,18 @@
 /*
  * MateCode Premium Cyber-Executive
- * Etapa 8 - Bloque 4A
  *
- * Ayuda y Contacto.
+ * Paginas publicas: Ayuda y Contacto.
+ *
+ * Acabado neon fucsia coherente con Inicio,
+ * Acerca de y los formularios de autenticacion.
  *
  * Compatible con:
  * - Tema oscuro y claro.
  * - PrivateLayout.
- * - Páginas públicas.
- * - Navegación móvil.
+ * - Paginas publicas.
+ * - Navegacion movil y por teclado.
+ *
+ * Sin animaciones luminosas continuas.
  */
 
 .info-page {
@@ -21,7 +25,13 @@
     color: var(--color-text);
 }
 
-/* Lienzo */
+.info-page *,
+.info-page *::before,
+.info-page *::after {
+    box-sizing: border-box;
+}
+
+/* Lienzo principal */
 
 .page-shell.info-page,
 .matecode-shell__content .page-shell.info-page {
@@ -38,7 +48,7 @@
     box-shadow: none;
 }
 
-/* Cabecera */
+/* Cabecera con borde neon */
 
 .info-page .info-page__hero {
     position: relative;
@@ -48,7 +58,7 @@
     margin: 0;
     padding: clamp(26px, 4vw, 42px);
 
-    border: 1px solid var(--info-border);
+    border: 1.5px solid rgb(236 30 121 / 82%);
     border-radius: 20px;
 
     background:
@@ -57,8 +67,30 @@
             transparent 55%),
         var(--info-panel);
 
-    box-shadow: 0 12px 30px rgb(0 0 0 / 8%);
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 10%),
+        0 0 0 1px rgb(236 30 121 / 12%),
+        0 0 18px rgb(236 30 121 / 24%),
+        0 0 38px rgb(236 30 121 / 10%),
+        0 14px 36px rgb(0 0 0 / 12%);
+
+    transition:
+        border-color 200ms ease,
+        box-shadow 200ms ease;
 }
+
+.info-page:focus-within .info-page__hero {
+    border-color: rgb(255 76 164 / 95%);
+
+    box-shadow:
+        inset 0 0 0 1px rgb(255 76 164 / 16%),
+        0 0 0 1px rgb(255 76 164 / 18%),
+        0 0 24px rgb(236 30 121 / 34%),
+        0 0 48px rgb(236 30 121 / 15%),
+        0 14px 36px rgb(0 0 0 / 12%);
+}
+
+/* Identidad de la cabecera */
 
 .info-page__eyebrow {
     display: block;
@@ -103,7 +135,7 @@
     margin-top: 24px;
 }
 
-/* Acciones */
+/* Botones principales y secundarios */
 
 .info-page .info-page__button {
     display: inline-flex;
@@ -116,6 +148,7 @@
     border: 1px solid transparent;
     border-radius: 11px;
 
+    font-family: inherit;
     font-size: 0.94rem;
     font-weight: 700;
     line-height: 1.3;
@@ -123,81 +156,106 @@
     text-align: center;
     text-decoration: none;
 
+    cursor: pointer;
+
     transition:
         background-color 160ms ease,
         border-color 160ms ease,
         box-shadow 160ms ease,
+        color 160ms ease,
         transform 160ms ease;
 }
 
 .info-page .info-page__button--primary {
+    border-color: #cf175e;
+
     background: linear-gradient(115deg,
             #c4124d,
             #e01973 68%,
             #db592c);
 
-    color: #fff;
+    color: #ffffff;
 
-    box-shadow: 0 7px 19px rgb(211 21 88 / 16%);
+    box-shadow:
+        0 7px 19px rgb(211 21 88 / 16%);
 }
 
 .info-page .info-page__button--primary:hover {
-    color: #fff;
+    color: #ffffff;
+
     transform: translateY(-2px);
 
-    box-shadow: 0 12px 25px rgb(211 21 88 / 24%);
+    box-shadow:
+        0 12px 25px rgb(211 21 88 / 24%),
+        0 0 15px rgb(236 30 121 / 12%);
 }
 
 .info-page .info-page__button--outline {
-    border-color: var(--info-border);
+    border-color: rgb(228 34 115 / 42%);
 
     background: var(--info-inner);
     color: var(--color-text);
+
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 3%);
 }
 
 .info-page .info-page__button--outline:hover {
-    border-color: var(--info-accent);
+    border-color: rgb(236 30 121 / 78%);
 
     background: var(--color-soft-hover);
     color: var(--color-text);
 
     transform: translateY(-2px);
+
+    box-shadow:
+        0 0 14px rgb(236 30 121 / 12%);
 }
 
-/* Contenido informativo */
+/* Distribucion de las tarjetas */
 
 .info-page__grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
 
-    gap: 16px;
-    margin-top: 18px;
+    gap: 18px;
+    margin-top: 22px;
 }
 
 .info-page .info-page__card {
     min-width: 0;
 
     margin: 0;
-    padding: clamp(20px, 3vw, 27px);
+    padding: clamp(22px, 3vw, 29px);
 
     border: 1px solid var(--info-border);
+    border-top-color: rgb(236 30 121 / 42%);
     border-radius: 16px;
 
-    background: var(--info-panel);
+    background:
+        linear-gradient(160deg,
+            rgb(236 30 121 / 3%),
+            transparent 46%),
+        var(--info-panel);
 
-    box-shadow: 0 8px 24px rgb(0 0 0 / 5%);
+    box-shadow:
+        0 8px 24px rgb(0 0 0 / 5%),
+        inset 0 1px 0 rgb(236 30 121 / 3%);
 }
 
 .info-page .info-page__card--wide {
     grid-column: 1 / -1;
 }
 
+/* Encabezado de cada tarjeta */
+
 .info-page__card-heading {
     display: flex;
     align-items: center;
     gap: 12px;
 
-    margin-bottom: 17px;
+    margin-bottom: 19px;
 }
 
 .info-page__step {
@@ -210,16 +268,10 @@
     width: 40px;
     height: 40px;
 
-    border: 1px solid color-mix(in srgb,
-            var(--info-accent) 40%,
-            var(--info-border));
-
+    border: 1px solid rgb(236 30 121 / 42%);
     border-radius: 12px;
 
-    background:
-        color-mix(in srgb,
-            var(--info-accent) 10%,
-            var(--info-inner));
+    background: rgb(236 30 121 / 9%);
 
     color: var(--color-link);
 
@@ -239,13 +291,15 @@
     letter-spacing: -0.025em;
 }
 
+/* Textos de las tarjetas */
+
 .info-page .info-page__card p {
-    margin: 0 0 13px;
+    margin: 0 0 15px;
 
     color: var(--color-text);
 
     font-size: 0.97rem;
-    line-height: 1.72;
+    line-height: 1.75;
 }
 
 .info-page .info-page__card p:last-child {
@@ -256,38 +310,61 @@
     color: var(--color-muted);
 }
 
-/* Enlaces contextuales */
+/* Acciones contextuales de las tarjetas */
 
 .info-page__inline-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
 
-    gap: 12px 19px;
-    margin-top: 16px;
+    gap: 10px;
+    margin-top: 19px;
 }
 
 .info-page .info-page__inline-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
 
     min-height: 40px;
+    padding: 9px 13px;
+
+    border: 1px solid rgb(228 34 115 / 34%);
+    border-radius: 9px;
+
+    background: rgb(236 30 121 / 6%);
 
     color: var(--color-link);
 
-    font-size: 0.94rem;
+    font-size: 0.9rem;
     font-weight: 700;
-    line-height: 1.45;
+    line-height: 1.35;
 
     text-decoration: none;
+
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        transform 160ms ease;
 }
 
 .info-page .info-page__inline-link:hover {
+    border-color: rgb(236 30 121 / 75%);
+
+    background: rgb(236 30 121 / 11%);
+
     color: var(--color-link-hover);
-    text-decoration: underline;
+
+    text-decoration: none;
+
+    box-shadow:
+        0 0 12px rgb(236 30 121 / 12%);
+
+    transform: translateY(-1px);
 }
 
-/* Panel inferior de ayuda */
+/* Panel inferior de soporte */
 
 .info-page .info-page__support {
     display: flex;
@@ -296,13 +373,23 @@
 
     gap: 22px;
 
-    margin-top: 18px;
-    padding: clamp(20px, 3vw, 28px);
+    margin-top: 20px;
+    padding: clamp(22px, 3vw, 29px);
 
-    border: 1px solid var(--info-border);
+    border: 1px solid color-mix(in srgb,
+            var(--info-accent) 20%,
+            var(--info-border));
+
     border-radius: 16px;
 
-    background: var(--info-inner);
+    background:
+        linear-gradient(115deg,
+            rgb(236 30 121 / 4%),
+            transparent 65%),
+        var(--info-inner);
+
+    box-shadow:
+        0 6px 20px rgb(0 0 0 / 3%);
 }
 
 .info-page .info-page__support h2 {
@@ -322,38 +409,98 @@
     color: var(--color-muted);
 
     font-size: 0.94rem;
-    line-height: 1.6;
+    line-height: 1.65;
 }
 
 .info-page__support .info-page__button {
     flex: 0 0 auto;
 }
 
-/* Regreso */
+/* Navegacion inferior */
 
 .info-page__footer-nav {
     display: flex;
     align-items: center;
 
-    margin-top: 22px;
+    margin-top: 26px;
+    padding-top: 20px;
+
+    border-top: 1px solid color-mix(in srgb,
+            currentColor 12%,
+            transparent);
 }
+
+/*
+ * Volver al inicio:
+ * boton secundario consistente con
+ * autenticacion y Acerca de MateCode.
+ */
 
 .info-page .info-page__back-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
 
-    min-height: 44px;
+    gap: 0.65rem;
 
-    color: var(--color-link);
+    min-height: 46px;
+    padding: 0.7rem 1.15rem;
 
-    font-size: 0.93rem;
-    font-weight: 700;
+    border: 1px solid rgb(228 34 115 / 48%);
+    border-radius: 11px;
+
+    background: color-mix(in srgb,
+            currentColor 5%,
+            transparent);
+
+    color: var(--color-text);
+
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 650;
+    line-height: 1.4;
+
     text-decoration: none;
+
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 4%);
+
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease,
+        transform 150ms ease;
+}
+
+.info-page .info-page__back-link::before {
+    content: '←';
+
+    display: inline-block;
+
+    color: #ee478f;
+
+    font-size: 1.2rem;
+    line-height: 1;
+
+    transition: transform 150ms ease;
 }
 
 .info-page .info-page__back-link:hover {
-    color: var(--color-link-hover);
-    text-decoration: underline;
+    border-color: rgb(236 30 121 / 85%);
+
+    background: rgb(236 30 121 / 10%);
+
+    color: var(--color-text);
+    text-decoration: none;
+
+    box-shadow:
+        0 0 14px rgb(236 30 121 / 15%);
+
+    transform: translateY(-1px);
+}
+
+.info-page .info-page__back-link:hover::before {
+    transform: translateX(-3px);
 }
 
 /* Modo claro */
@@ -363,21 +510,47 @@
 }
 
 :root[data-theme='light'] .info-page .info-page__hero {
+    border-color: rgb(224 30 111 / 75%);
+
     background:
         radial-gradient(ellipse at 95% 10%,
             rgb(196 18 77 / 6%),
             transparent 55%),
         var(--info-panel);
 
-    box-shadow: 0 10px 28px rgb(27 24 48 / 6%);
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 6%),
+        0 0 0 1px rgb(236 30 121 / 8%),
+        0 0 17px rgb(236 30 121 / 19%),
+        0 0 32px rgb(236 30 121 / 8%),
+        0 10px 28px rgb(27 24 48 / 6%);
 }
 
-/* Tablet y teléfono */
+:root[data-theme='light'] .info-page:focus-within .info-page__hero {
+    border-color: rgb(224 30 111 / 95%);
+
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 10%),
+        0 0 0 1px rgb(236 30 121 / 11%),
+        0 0 24px rgb(236 30 121 / 26%),
+        0 0 42px rgb(236 30 121 / 11%),
+        0 10px 28px rgb(27 24 48 / 6%);
+}
+
+:root[data-theme='light'] .info-page .info-page__inline-link {
+    background: rgb(196 18 77 / 5%);
+}
+
+:root[data-theme='light'] .info-page .info-page__inline-link:hover {
+    background: rgb(196 18 77 / 10%);
+}
+
+/* Tablet */
 
 @media (max-width: 760px) {
     .info-page__grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 13px;
+        gap: 14px;
     }
 
     .info-page .info-page__card--wide {
@@ -393,6 +566,8 @@
         align-self: flex-start;
     }
 }
+
+/* Movil */
 
 @media (max-width: 600px) {
 
@@ -414,7 +589,7 @@
     }
 
     .info-page .info-page__card {
-        padding: 20px 17px;
+        padding: 21px 18px;
     }
 
     .info-page__hero-actions {
@@ -424,6 +599,19 @@
 
     .info-page__hero-actions .info-page__button {
         width: 100%;
+    }
+
+    .info-page__footer-nav {
+        margin-top: 22px;
+        padding-top: 17px;
+    }
+
+    .info-page .info-page__back-link {
+        min-height: 44px;
+    }
+
+    .info-page .info-page__support {
+        padding: 21px 18px;
     }
 }
 
@@ -435,11 +623,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .info-page .info-page__button {
+
+    .info-page .info-page__hero,
+    .info-page .info-page__button,
+    .info-page .info-page__inline-link,
+    .info-page .info-page__back-link,
+    .info-page .info-page__back-link::before {
         transition: none;
     }
 
-    .info-page .info-page__button:hover {
+    .info-page .info-page__button:hover,
+    .info-page .info-page__inline-link:hover,
+    .info-page .info-page__back-link:hover,
+    .info-page .info-page__back-link:hover::before {
         transform: none;
     }
 }

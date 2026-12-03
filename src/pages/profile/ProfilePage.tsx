@@ -21,6 +21,8 @@ import {
     type ProfileContact,
 } from '../../services/firestoreProfileService';
 
+import GoogleAccountLink from './GoogleAccountLink';
+
 import './ProfilePremium.css';
 import './ProfileContact.css';
 
@@ -300,6 +302,10 @@ export default function ProfilePage() {
         status === 'authenticated' &&
         Boolean(user?.uid) &&
         user?.emailVerified === true;
+
+    const hasPasswordProvider =
+        !user?.providerData ||
+        user.providerData.some((provider) => provider.providerId === 'password');
 
     /*
      * La carga es asíncrona.
@@ -773,110 +779,123 @@ export default function ProfilePage() {
                                 Seguridad de la cuenta
                             </h2>
 
-                            <p>Cambia tu contraseña de acceso.</p>
+                            <p>
+                                {hasPasswordProvider
+                                    ? 'Cambia tu contraseña de acceso.'
+                                    : 'Administra los métodos de acceso.'}
+                            </p>
                         </div>
                     </div>
 
-                    <form onSubmit={handlePasswordSubmit}>
-                        <div className="profile-fields profile-fields--password">
-                            <PasswordField
-                                id="profile-current-password"
-                                label="Contraseña actual"
-                                value={passwords.current}
-                                visible={visibility.current}
-                                disabled={busy}
-                                autoComplete="current-password"
-                                onValueChange={(value) =>
-                                    setPasswordField('current', value)
-                                }
-                                onToggleVisibility={() =>
-                                    toggleVisibility('current')
-                                }
-                            />
+                    {hasPasswordProvider ? (
+                        <form onSubmit={handlePasswordSubmit}>
+                            <div className="profile-fields profile-fields--password">
+                                <PasswordField
+                                    id="profile-current-password"
+                                    label="Contraseña actual"
+                                    value={passwords.current}
+                                    visible={visibility.current}
+                                    disabled={busy}
+                                    autoComplete="current-password"
+                                    onValueChange={(value) =>
+                                        setPasswordField('current', value)
+                                    }
+                                    onToggleVisibility={() =>
+                                        toggleVisibility('current')
+                                    }
+                                />
 
-                            <PasswordField
-                                id="profile-new-password"
-                                label="Nueva contraseña"
-                                value={passwords.new}
-                                visible={visibility.new}
-                                disabled={busy}
-                                autoComplete="new-password"
-                                onValueChange={(value) =>
-                                    setPasswordField('new', value)
-                                }
-                                onToggleVisibility={() =>
-                                    toggleVisibility('new')
-                                }
-                            />
+                                <PasswordField
+                                    id="profile-new-password"
+                                    label="Nueva contraseña"
+                                    value={passwords.new}
+                                    visible={visibility.new}
+                                    disabled={busy}
+                                    autoComplete="new-password"
+                                    onValueChange={(value) =>
+                                        setPasswordField('new', value)
+                                    }
+                                    onToggleVisibility={() =>
+                                        toggleVisibility('new')
+                                    }
+                                />
 
-                            <PasswordField
-                                id="profile-confirm-password"
-                                label="Confirmar nueva contraseña"
-                                value={passwords.confirm}
-                                visible={visibility.confirm}
-                                disabled={busy}
-                                autoComplete="new-password"
-                                onValueChange={(value) =>
-                                    setPasswordField('confirm', value)
-                                }
-                                onToggleVisibility={() =>
-                                    toggleVisibility('confirm')
-                                }
-                            />
-                        </div>
+                                <PasswordField
+                                    id="profile-confirm-password"
+                                    label="Confirmar nueva contraseña"
+                                    value={passwords.confirm}
+                                    visible={visibility.confirm}
+                                    disabled={busy}
+                                    autoComplete="new-password"
+                                    onValueChange={(value) =>
+                                        setPasswordField('confirm', value)
+                                    }
+                                    onToggleVisibility={() =>
+                                        toggleVisibility('confirm')
+                                    }
+                                />
+                            </div>
 
-                        <p className="profile-password-help">
-                            Utiliza al menos ocho caracteres,
-                            una mayúscula, una minúscula,
-                            un número y un símbolo especial.
-                        </p>
+                            <p className="profile-password-help">
+                                Utiliza al menos ocho caracteres,
+                                una mayúscula, una minúscula,
+                                un número y un símbolo especial.
+                            </p>
 
+                            <p className="profile-security-note">
+                                <ProfileIcon name="lock" />
+
+                                Tu contraseña actual se utiliza
+                                únicamente para verificar tu identidad.
+                                No se almacena en el perfil ni se muestra
+                                después de guardar.
+                            </p>
+
+                            {passwordError && (
+                                <p
+                                    className="profile-message is-error"
+                                    role="alert"
+                                >
+                                    {passwordError}
+                                </p>
+                            )}
+
+                            {passwordSuccess && (
+                                <p
+                                    className="profile-message is-success"
+                                    role="status"
+                                >
+                                    {passwordSuccess}
+                                </p>
+                            )}
+
+                            <div className="profile-actions">
+                                <button
+                                    type="submit"
+                                    className="profile-button profile-button--primary"
+                                    disabled={busy}
+                                >
+                                    {isChangingPassword
+                                        ? 'Actualizando contraseña…'
+                                        : 'Cambiar contraseña'}
+                                </button>
+
+                                <Link
+                                    to="/recuperar-contrasena"
+                                    className="profile-button profile-button--secondary"
+                                >
+                                    Recuperar acceso
+                                </Link>
+                            </div>
+                        </form>
+                    ) : (
                         <p className="profile-security-note">
-                            <ProfileIcon name="lock" />
-
-                            Tu contraseña actual se utiliza
-                            únicamente para verificar tu identidad.
-                            No se almacena en el perfil ni se muestra
-                            después de guardar.
+                            Esta cuenta utiliza Google para iniciar sesión y
+                            no tiene una contraseña de MateCode que cambiar.
                         </p>
+                    )}
 
-                        {passwordError && (
-                            <p
-                                className="profile-message is-error"
-                                role="alert"
-                            >
-                                {passwordError}
-                            </p>
-                        )}
-
-                        {passwordSuccess && (
-                            <p
-                                className="profile-message is-success"
-                                role="status"
-                            >
-                                {passwordSuccess}
-                            </p>
-                        )}
-
-                        <div className="profile-actions">
-                            <button
-                                type="submit"
-                                className="profile-button profile-button--primary"
-                                disabled={busy}
-                            >
-                                {isChangingPassword
-                                    ? 'Actualizando contraseña…'
-                                    : 'Cambiar contraseña'}
-                            </button>
-
-                            <Link
-                                to="/recuperar-contrasena"
-                                className="profile-button profile-button--secondary"
-                            >
-                                Recuperar acceso
-                            </Link>
-                        </div>
-                    </form>
+                    <GoogleAccountLink disabled={busy} />
                 </section>
 
                 {/* Datos de contacto persistentes */}

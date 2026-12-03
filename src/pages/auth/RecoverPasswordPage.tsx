@@ -6,6 +6,8 @@ import {
     sendPasswordReset,
 } from '../../services/authService';
 
+import './AuthForms.css';
+
 export default function RecoverPasswordPage() {
     const [email, setEmail] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -16,6 +18,7 @@ export default function RecoverPasswordPage() {
         event: FormEvent<HTMLFormElement>,
     ) {
         event.preventDefault();
+
         setFeedback('');
         setFormError('');
 
@@ -46,25 +49,39 @@ export default function RecoverPasswordPage() {
     }
 
     return (
-        <main className="page-shell">
+        <main className="page-shell auth-page">
             <h1>Recuperar contraseña</h1>
 
-            <p>
-                Ingresa el correo electrónico asociado a tu
-                cuenta y te indicaremos cómo restablecer tu
-                contraseña si existe una cuenta con esa dirección.
+            <p className="auth-intro">
+                Ingresa el correo electrónico asociado
+                a tu cuenta y te indicaremos cómo restablecer
+                tu contraseña si existe una cuenta
+                con esa dirección.
             </p>
 
             {feedback && (
-                <p role="status">{feedback}</p>
+                <p
+                    className="auth-feedback auth-feedback--success"
+                    role="status"
+                >
+                    {feedback}
+                </p>
             )}
 
             {formError && (
-                <p role="alert">{formError}</p>
+                <p
+                    className="auth-feedback auth-feedback--error"
+                    role="alert"
+                >
+                    {formError}
+                </p>
             )}
 
-            <form onSubmit={handleSubmit}>
-                <div>
+            <form
+                className="auth-form"
+                onSubmit={handleSubmit}
+            >
+                <div className="auth-field">
                     <label htmlFor="recover-password-email">
                         Correo electrónico
                     </label>
@@ -74,14 +91,23 @@ export default function RecoverPasswordPage() {
                         name="email"
                         type="email"
                         autoComplete="email"
+                        placeholder="tu@correo.com"
                         value={email}
-                        onChange={(event) => setEmail(event.target.value)}
+                        onChange={(event) =>
+                            setEmail(event.target.value)
+                        }
                         required
                         disabled={isSubmitting}
                     />
+
+                    <p className="auth-field-help">
+                        Utiliza el correo con el que registraste
+                        tu cuenta de MateCode.
+                    </p>
                 </div>
 
                 <button
+                    className="auth-submit"
                     type="submit"
                     disabled={isSubmitting}
                 >
@@ -91,14 +117,14 @@ export default function RecoverPasswordPage() {
                 </button>
             </form>
 
-            <p>
+            <p className="auth-secondary-action">
                 ¿Recordaste tu contraseña?{' '}
                 <Link to="/iniciar-sesion">
                     Volver a iniciar sesión
                 </Link>
             </p>
 
-            <p>
+            <p className="auth-return">
                 <Link to="/">Volver al inicio</Link>
             </p>
         </main>

@@ -1,0 +1,189 @@
+/*
+ * MateCode Premium Cyber-Executive
+ *
+ * Página pública: Acerca de.
+ *
+ * Borde neón consistente con los formularios
+ * de autenticación y las demás páginas públicas.
+ *
+ * Compatible con modo claro, oscuro
+ * y navegación mediante teclado.
+ */
+
+.page-shell.about-page {
+    position: relative;
+
+    border: 1.5px solid rgb(236 30 121 / 82%);
+    border-radius: 18px;
+
+    background: var(--color-surface);
+
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 10%),
+        0 0 0 1px rgb(236 30 121 / 12%),
+        0 0 18px rgb(236 30 121 / 24%),
+        0 0 38px rgb(236 30 121 / 10%),
+        0 14px 36px rgb(0 0 0 / 12%);
+
+    transition:
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+}
+
+.page-shell.about-page:focus-within {
+    border-color: rgb(255 76 164 / 95%);
+
+    box-shadow:
+        inset 0 0 0 1px rgb(255 76 164 / 16%),
+        0 0 0 1px rgb(255 76 164 / 18%),
+        0 0 24px rgb(236 30 121 / 34%),
+        0 0 48px rgb(236 30 121 / 15%),
+        0 14px 36px rgb(0 0 0 / 12%);
+}
+
+/* Contenido */
+
+.page-shell.about-page>h1 {
+    margin-bottom: 0.7rem;
+
+    color: var(--color-text);
+
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+}
+
+.page-shell.about-page>p {
+    max-width: 65ch;
+
+    color: var(--color-muted);
+
+    line-height: 1.7;
+}
+
+/* Enlace Volver al inicio como botón secundario */
+
+.page-shell.about-page>a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 0.65rem;
+
+    min-height: 46px;
+    margin-top: 1.25rem;
+    padding: 0.7rem 1.15rem;
+
+    border: 1px solid rgb(228 34 115 / 48%);
+    border-radius: 11px;
+
+    background: color-mix(in srgb,
+            currentColor 5%,
+            transparent);
+
+    color: var(--color-text);
+
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 650;
+    line-height: 1.4;
+
+    text-decoration: none;
+
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 4%);
+
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease,
+        transform 150ms ease;
+}
+
+.page-shell.about-page>a::before {
+    content: '←';
+
+    color: #ee478f;
+    font-size: 1.2rem;
+    line-height: 1;
+
+    transition: transform 150ms ease;
+}
+
+.page-shell.about-page>a:hover {
+    border-color: rgb(236 30 121 / 85%);
+
+    background: rgb(236 30 121 / 10%);
+
+    color: var(--color-text);
+
+    box-shadow:
+        0 0 14px rgb(236 30 121 / 15%);
+
+    transform: translateY(-1px);
+}
+
+.page-shell.about-page>a:hover::before {
+    transform: translateX(-3px);
+}
+
+.page-shell.about-page>a:focus-visible {
+    outline: 3px solid #e31669;
+    outline-offset: 3px;
+}
+
+/* Tema claro */
+
+:root[data-theme='light'] .page-shell.about-page {
+    border-color: rgb(224 30 111 / 75%);
+
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 6%),
+        0 0 0 1px rgb(236 30 121 / 8%),
+        0 0 17px rgb(236 30 121 / 19%),
+        0 0 32px rgb(236 30 121 / 8%),
+        0 10px 28px rgb(27 24 48 / 6%);
+}
+
+:root[data-theme='light'] .page-shell.about-page:focus-within {
+    border-color: rgb(224 30 111 / 95%);
+
+    box-shadow:
+        inset 0 0 0 1px rgb(236 30 121 / 10%),
+        0 0 0 1px rgb(236 30 121 / 11%),
+        0 0 24px rgb(236 30 121 / 26%),
+        0 0 42px rgb(236 30 121 / 11%),
+        0 10px 28px rgb(27 24 48 / 6%);
+}
+
+/* Adaptación móvil */
+
+@media (max-width: 600px) {
+    .page-shell.about-page {
+        width: calc(100% - 24px);
+        border-radius: 15px;
+    }
+
+    .page-shell.about-page>h1 {
+        font-size: clamp(1.65rem, 6vw, 2.1rem);
+    }
+
+    .page-shell.about-page>a {
+        min-height: 44px;
+    }
+}
+
+/* Accesibilidad */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .page-shell.about-page,
+    .page-shell.about-page>a,
+    .page-shell.about-page>a::before {
+        transition: none;
+    }
+
+    .page-shell.about-page>a:hover,
+    .page-shell.about-page>a:hover::before {
+        transform: none;
+    }
+}

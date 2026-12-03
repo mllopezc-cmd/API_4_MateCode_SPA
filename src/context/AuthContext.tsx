@@ -17,6 +17,7 @@ export interface AuthContextType {
         email: string,
         password: string,
     ) => Promise<UserCredential>;
+    loginWithGoogle: () => Promise<UserCredential>;
     logout: () => Promise<void>;
     sendVerificationEmail: () => Promise<void>;
     refreshUser: () => Promise<void>;

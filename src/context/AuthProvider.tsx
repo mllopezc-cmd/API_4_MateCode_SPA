@@ -15,6 +15,7 @@ import { getFirebaseApp } from '../lib/firebase';
 
 import {
     login as loginService,
+    loginWithGoogle as loginWithGoogleService,
     logout as logoutService,
     reloadCurrentUser,
     sendVerificationEmail as sendVerificationEmailService,
@@ -166,6 +167,20 @@ export function AuthProvider({
         [],
     );
 
+    const loginWithGoogle = useCallback(
+        async () => {
+            const credential = await loginWithGoogleService();
+            const authenticatedUser = credential.user;
+
+            setUser(authenticatedUser);
+            setStatus(getUserStatus(authenticatedUser));
+            setError(null);
+
+            return credential;
+        },
+        [],
+    );
+
     const logout = useCallback(
         async () => {
             await logoutService();
@@ -258,6 +273,7 @@ export function AuthProvider({
         isAuthenticated:
             status === 'authenticated',
         login,
+        loginWithGoogle,
         logout,
         sendVerificationEmail,
         refreshUser,

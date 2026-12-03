@@ -1,10 +1,15 @@
 import { useState, type FormEvent } from 'react';
+
 import {
     Link,
     useLocation,
     useNavigate,
 } from 'react-router-dom';
+
 import { useAuth } from '../../context/AuthContext';
+
+import './GoogleAuth.css';
+import './AuthForms.css';
 
 const PRIVATE_PATHS = new Set([
     '/panel',
@@ -74,6 +79,7 @@ function getSafeReturnTo(from: unknown): ReturnLocation {
 export default function LoginPage() {
     const {
         login,
+        loginWithGoogle,
         status,
         retryInitialization,
     } = useAuth();
@@ -96,6 +102,10 @@ export default function LoginPage() {
     ) {
         event.preventDefault();
 
+        if (isSubmitting || isInitializationBlocked) {
+            return;
+        }
+
         setFormError('');
         setIsSubmitting(true);
 
@@ -106,7 +116,9 @@ export default function LoginPage() {
                 navigate('/verificar-correo', {
                     replace: true,
                     state: {
-                        email: credential.user.email ?? email.trim(),
+                        email:
+                            credential.user.email ??
+                            email.trim(),
                         returnTo: from,
                     },
                 });
@@ -126,14 +138,54 @@ export default function LoginPage() {
         }
     }
 
+    async function handleGoogleLogin() {
+        if (isSubmitting || isInitializationBlocked) {
+            return;
+        }
+
+        setFormError('');
+        setIsSubmitting(true);
+
+        try {
+            const credential = await loginWithGoogle();
+
+            if (!credential.user.emailVerified) {
+                navigate('/verificar-correo', {
+                    replace: true,
+                    state: {
+                        email: credential.user.email ?? '',
+                        returnTo: from,
+                    },
+                });
+
+                return;
+            }
+
+            navigate(from, { replace: true });
+        } catch (cause) {
+            setFormError(
+                cause instanceof Error
+                    ? cause.message
+                    : 'No fue posible iniciar sesión con Google.',
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
+    }
+
     return (
-        <main className="page-shell">
+        <main className="page-shell auth-page">
             <h1>Iniciar sesión</h1>
 
-            <p>Accede a tu espacio de trabajo de MateCode.</p>
+            <p className="auth-intro">
+                Accede a tu espacio de trabajo de MateCode.
+            </p>
 
             {status === 'error' && (
-                <section role="alert">
+                <section
+                    className="auth-feedback auth-feedback--error"
+                    role="alert"
+                >
                     <p>
                         No se pudo inicializar la autenticación.
                         Comprueba tu conexión e inténtalo de nuevo.
@@ -149,7 +201,7 @@ export default function LoginPage() {
             )}
 
             {status === 'email-unverified' && (
-                <section>
+                <section className="auth-feedback">
                     <p role="status">
                         Tu correo todavía no está verificado.
                         Debes completar la verificación antes
@@ -174,11 +226,19 @@ export default function LoginPage() {
             )}
 
             {formError && (
-                <p role="alert">{formError}</p>
+                <p
+                    className="auth-feedback auth-feedback--error"
+                    role="alert"
+                >
+                    {formError}
+                </p>
             )}
 
-            <form onSubmit={handleSubmit}>
-                <div>
+            <form
+                className="auth-form"
+                onSubmit={handleSubmit}
+            >
+                <div className="auth-field">
                     <label htmlFor="login-email">
                         Correo electrónico
                     </label>
@@ -188,8 +248,11 @@ export default function LoginPage() {
                         name="email"
                         type="email"
                         autoComplete="email"
+                        placeholder="tu@correo.com"
                         value={email}
-                        onChange={(event) => setEmail(event.target.value)}
+                        onChange={(event) =>
+                            setEmail(event.target.value)
+                        }
                         required
                         disabled={
                             isSubmitting || isInitializationBlocked
@@ -197,7 +260,7 @@ export default function LoginPage() {
                     />
                 </div>
 
-                <div>
+                <div className="auth-field">
                     <label htmlFor="login-password">
                         Contraseña
                     </label>
@@ -207,15 +270,18 @@ export default function LoginPage() {
                         name="password"
                         type="password"
                         autoComplete="current-password"
+                        placeholder="Introduce tu contraseña"
                         value={password}
-                        onChange={(event) => setPassword(event.target.value)}
+                        onChange={(event) =>
+                            setPassword(event.target.value)
+                        }
                         required
                         disabled={
                             isSubmitting || isInitializationBlocked
                         }
                     />
 
-                    <p>
+                    <p className="auth-field-link">
                         <Link to="/recuperar-contrasena">
                             ¿Olvidaste tu contraseña?
                         </Link>
@@ -223,6 +289,7 @@ export default function LoginPage() {
                 </div>
 
                 <button
+                    className="auth-submit"
                     type="submit"
                     disabled={
                         isSubmitting || isInitializationBlocked
@@ -234,12 +301,52 @@ export default function LoginPage() {
                 </button>
             </form>
 
-            <p>
+            <div className="google-login-actions">
+                <div
+                    className="google-login-divider"
+                    aria-hidden="true"
+                >
+                    <span>o continuar con</span>
+                </div>
+
+                <button
+                    type="button"
+                    className="google-auth-button"
+                    onClick={() => void handleGoogleLogin()}
+                    disabled={
+                        isSubmitting || isInitializationBlocked
+                    }
+                >
+                    <span
+                        className="google-auth-button__mark"
+                        aria-hidden="true"
+                    >
+                        G
+                    </span>
+
+                    {isSubmitting
+                        ? 'Procesando acceso...'
+                        : 'Continuar con Google'}
+                </button>
+
+                <p className="google-login-note">
+                    ¿Ya tienes tareas con correo y contraseña?
+                    Primero entra con tu contraseña y vincula
+                    Google desde Mi perfil para conservar
+                    tu historial.
+                </p>
+            </div>
+
+            <p className="auth-secondary-action">
                 ¿No tienes cuenta?{' '}
-                <Link to="/crear-cuenta">Crear cuenta</Link>
+                <Link to="/crear-cuenta">
+                    Crear cuenta
+                </Link>
             </p>
 
-            <Link to="/">Volver al inicio</Link>
+            <p className="auth-return">
+                <Link to="/">Volver al inicio</Link>
+            </p>
         </main>
     );
 }

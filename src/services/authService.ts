@@ -2,14 +2,18 @@ import {
     createUserWithEmailAndPassword,
     EmailAuthProvider,
     getAuth,
+    GoogleAuthProvider,
+    linkWithPopup,
     reauthenticateWithCredential,
     reload,
     sendEmailVerification,
     sendPasswordResetEmail,
     signInWithEmailAndPassword,
+    signInWithPopup,
     signOut,
     updatePassword,
     updateProfile,
+    unlink,
     type User,
     type UserCredential,
 } from 'firebase/auth';
@@ -115,6 +119,28 @@ function getErrorMessage(
 
         case 'auth/user-disabled':
             return 'Esta cuenta se encuentra deshabilitada.';
+
+        case 'auth/popup-closed-by-user':
+        case 'auth/cancelled-popup-request':
+            return 'Se canceló el acceso con Google.';
+
+        case 'auth/popup-blocked':
+            return 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes e inténtalo de nuevo.';
+
+        case 'auth/account-exists-with-different-credential':
+            return 'Ya tienes una cuenta con ese correo. Accede con tu método actual y vincula Google desde Mi perfil.';
+
+        case 'auth/credential-already-in-use':
+            return 'Esta cuenta de Google ya está vinculada a otro usuario de MateCode.';
+
+        case 'auth/provider-already-linked':
+            return 'Google ya está vinculado a esta cuenta.';
+
+        case 'auth/unauthorized-domain':
+            return 'Este dominio no está autorizado para iniciar sesión con Google en Firebase.';
+
+        case 'auth/operation-not-supported-in-this-environment':
+            return 'Este navegador no admite el acceso emergente con Google.';
 
         default:
             return 'No se pudo completar la operación de autenticación. Inténtalo de nuevo.';
@@ -224,6 +250,87 @@ export async function login(
             email.trim(),
             password,
         );
+    } catch (error) {
+        throw createServiceError(error);
+    }
+}
+
+/**
+ * Inicia sesión con Google. Para una cuenta que ya usa contraseña,
+ * la vinculación debe realizarse previamente desde Mi perfil.
+ */
+export async function loginWithGoogle(): Promise<UserCredential> {
+    try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+
+        return await signInWithPopup(getAuthInstance(), provider);
+    } catch (error) {
+        throw createServiceError(error);
+    }
+}
+
+/**
+ * Añade Google a la cuenta actualmente autenticada sin sustituir su UID.
+ * Si se selecciona otra dirección Google, revierte esa vinculación.
+ */
+export async function linkGoogleAccount(): Promise<UserCredential> {
+    const user = getCurrentAccountUser();
+
+    if (user.providerData.some((item) => item.providerId === 'google.com')) {
+        throw new AuthServiceError(
+            'Google ya está vinculado a esta cuenta.',
+            'auth/provider-already-linked',
+        );
+    }
+
+    const originalUid = user.uid;
+    const originalEmail = user.email?.trim().toLowerCase();
+
+    if (!originalEmail) {
+        throw new AuthServiceError(
+            'La cuenta no tiene un correo electrónico válido.',
+            'auth/invalid-email',
+        );
+    }
+
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({
+        prompt: 'select_account',
+        login_hint: user.email ?? '',
+    });
+
+    try {
+        const credential = await linkWithPopup(user, provider);
+
+        if (credential.user.uid !== originalUid) {
+            throw new AuthServiceError(
+                'No se pudo confirmar la identidad de la cuenta original.',
+                'auth/user-mismatch',
+            );
+        }
+
+        const linkedGoogle = credential.user.providerData.find(
+            (item) => item.providerId === 'google.com',
+        );
+
+        if (linkedGoogle?.email?.trim().toLowerCase() !== originalEmail) {
+            try {
+                await unlink(credential.user, 'google.com');
+            } catch {
+                throw new AuthServiceError(
+                    'Se seleccionó otra cuenta Google y no se pudo revertir la vinculación. Revisa tu cuenta antes de continuar.',
+                    'auth/google-unlink-failed',
+                );
+            }
+
+            throw new AuthServiceError(
+                'Debes seleccionar la cuenta de Google que utiliza el mismo correo de MateCode.',
+                'auth/google-email-mismatch',
+            );
+        }
+
+        return credential;
     } catch (error) {
         throw createServiceError(error);
     }

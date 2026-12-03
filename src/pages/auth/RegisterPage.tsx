@@ -7,6 +7,8 @@ import {
     register,
 } from '../../services/authService';
 
+import './AuthForms.css';
+
 export default function RegisterPage() {
     const navigate = useNavigate();
 
@@ -31,7 +33,8 @@ export default function RegisterPage() {
             return;
         }
 
-        const passwordError = getPasswordValidationError(password);
+        const passwordError =
+            getPasswordValidationError(password);
 
         if (passwordError) {
             setFormError(passwordError);
@@ -54,7 +57,9 @@ export default function RegisterPage() {
 
             navigate('/verificar-correo', {
                 replace: true,
-                state: { email: normalizedEmail },
+                state: {
+                    email: normalizedEmail,
+                },
             });
         } catch (cause) {
             if (
@@ -68,6 +73,7 @@ export default function RegisterPage() {
                         notice: cause.message,
                     },
                 });
+
                 return;
             }
 
@@ -82,27 +88,38 @@ export default function RegisterPage() {
     }
 
     return (
-        <main className="page-shell">
+        <main className="page-shell auth-page">
             <h1>Crear cuenta</h1>
-            <p>
-                Regístrate en MateCode para organizar y gestionar
-                tus tareas.
+
+            <p className="auth-intro">
+                Regístrate en MateCode para organizar
+                y gestionar tus tareas.
             </p>
 
             {formError && (
-                <p role="alert">{formError}</p>
+                <p
+                    className="auth-feedback auth-feedback--error"
+                    role="alert"
+                >
+                    {formError}
+                </p>
             )}
 
-            <form onSubmit={handleSubmit}>
-                <div>
+            <form
+                className="auth-form"
+                onSubmit={handleSubmit}
+            >
+                <div className="auth-field">
                     <label htmlFor="register-display-name">
                         Nombre
                     </label>
+
                     <input
                         id="register-display-name"
                         name="displayName"
                         type="text"
                         autoComplete="name"
+                        placeholder="Tu nombre completo"
                         value={displayName}
                         onChange={(event) =>
                             setDisplayName(event.target.value)
@@ -113,15 +130,17 @@ export default function RegisterPage() {
                     />
                 </div>
 
-                <div>
+                <div className="auth-field">
                     <label htmlFor="register-email">
                         Correo electrónico
                     </label>
+
                     <input
                         id="register-email"
                         name="email"
                         type="email"
                         autoComplete="email"
+                        placeholder="tu@correo.com"
                         value={email}
                         onChange={(event) =>
                             setEmail(event.target.value)
@@ -131,39 +150,55 @@ export default function RegisterPage() {
                     />
                 </div>
 
-                <div>
+                <div className="auth-field">
                     <label htmlFor="register-password">
                         Contraseña
                     </label>
+
                     <input
                         id="register-password"
                         name="password"
                         type="password"
                         autoComplete="new-password"
+                        placeholder="Crea una contraseña segura"
                         value={password}
-                        onChange={(event) => setPassword(event.target.value)}
+                        onChange={(event) =>
+                            setPassword(event.target.value)
+                        }
                         minLength={8}
                         aria-describedby="register-password-requirements"
                         required
                         disabled={isSubmitting}
                     />
-                    <ul id="register-password-requirements">
+
+                    <ul
+                        id="register-password-requirements"
+                        className="auth-password-requirements"
+                    >
                         <li>Mínimo 8 caracteres.</li>
-                        <li>Al menos una letra mayúscula y una minúscula.</li>
+                        <li>
+                            Al menos una letra mayúscula
+                            y una minúscula.
+                        </li>
                         <li>Al menos un número.</li>
-                        <li>Al menos un símbolo especial, como !, @ o #.</li>
+                        <li>
+                            Al menos un símbolo especial,
+                            como !, @ o #.
+                        </li>
                     </ul>
                 </div>
 
-                <div>
+                <div className="auth-field">
                     <label htmlFor="register-confirm-password">
                         Confirmar contraseña
                     </label>
+
                     <input
                         id="register-confirm-password"
                         name="confirmPassword"
                         type="password"
                         autoComplete="new-password"
+                        placeholder="Repite tu contraseña"
                         value={confirmPassword}
                         onChange={(event) =>
                             setConfirmPassword(event.target.value)
@@ -175,6 +210,7 @@ export default function RegisterPage() {
                 </div>
 
                 <button
+                    className="auth-submit"
                     type="submit"
                     disabled={isSubmitting}
                 >
@@ -184,14 +220,16 @@ export default function RegisterPage() {
                 </button>
             </form>
 
-            <p>
+            <p className="auth-secondary-action">
                 ¿Ya tienes una cuenta?{' '}
                 <Link to="/iniciar-sesion">
                     Iniciar sesión
                 </Link>
             </p>
 
-            <Link to="/">Volver al inicio</Link>
+            <p className="auth-return">
+                <Link to="/">Volver al inicio</Link>
+            </p>
         </main>
     );
 }
