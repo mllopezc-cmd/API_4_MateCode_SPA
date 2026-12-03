@@ -144,6 +144,11 @@ export default function TasksPage() {
     const [isLoadingTasks, setIsLoadingTasks] = useState(true);
     const [tasksLoadFailed, setTasksLoadFailed] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+
+    const deleteDialogRef = useRef<HTMLElement | null>(null);
+    const cancelDeleteButtonRef = useRef<HTMLButtonElement | null>(null);
+    const deletingTaskIdRef = useRef<string | null>(null);
 
     const [form, setForm] = useState<TaskForm>({
         ...EMPTY_FORM,
@@ -222,6 +227,7 @@ export default function TasksPage() {
                 sessionUserIdRef.current === userId
             ) {
                 setPendingStatusIds(new Set());
+                setTaskToDelete(null);
             }
         });
 
@@ -229,6 +235,71 @@ export default function TasksPage() {
             active = false;
         };
     }, [userId]);
+
+    /*
+     * Gestión accesible del modal:
+     * - Enfoca inicialmente el botón Cancelar.
+     * - Permite cerrar con Escape.
+     * - Mantiene el foco dentro del modal.
+     * - Devuelve el foco al control que lo abrió.
+     */
+    useEffect(() => {
+        if (!taskToDelete) {
+            return;
+        }
+
+        const previouslyFocused =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+
+        cancelDeleteButtonRef.current?.focus();
+
+        function handleDeleteDialogKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                setTaskToDelete(null);
+                return;
+            }
+
+            if (event.key !== 'Tab') {
+                return;
+            }
+
+            const focusableElements =
+                deleteDialogRef.current?.querySelectorAll<HTMLElement>(
+                    'button:not([disabled])',
+                );
+
+            if (!focusableElements?.length) {
+                return;
+            }
+
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            if (event.shiftKey && document.activeElement === firstElement) {
+                event.preventDefault();
+                lastElement.focus();
+            } else if (
+                !event.shiftKey &&
+                document.activeElement === lastElement
+            ) {
+                event.preventDefault();
+                firstElement.focus();
+            }
+        }
+
+        document.addEventListener('keydown', handleDeleteDialogKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleDeleteDialogKeyDown);
+
+            if (previouslyFocused?.isConnected) {
+                previouslyFocused.focus();
+            }
+        };
+    }, [taskToDelete]);
 
     useEffect(() => {
         let active = true;
@@ -704,24 +775,47 @@ export default function TasksPage() {
         void persistStatusChanges();
     }
 
-    async function handleDelete(task: Task) {
+    /*
+     * Abre el modal. No ejecuta todavía la eliminación.
+     */
+    function handleDelete(task: Task) {
         if (
             !isAuthenticated ||
             !userId ||
             isSubmitting ||
-            pendingStatusIdsRef.current.has(task.id)
+            pendingStatusIdsRef.current.has(task.id) ||
+            deletingTaskIdRef.current === task.id
         ) {
             return;
         }
 
-        const confirmed = window.confirm(
-            `¿Seguro que deseas eliminar la tarea "${task.title}"? Esta acción no se puede deshacer.`,
-        );
+        setError('');
+        setSuccess('');
+        setTaskToDelete(task);
+    }
 
-        if (!confirmed) {
+    /*
+     * Ejecuta la eliminación únicamente después
+     * de confirmar desde el modal personalizado.
+     */
+    async function handleConfirmDelete() {
+        const task = taskToDelete;
+
+        if (
+            !task ||
+            !isAuthenticated ||
+            !userId ||
+            isSubmitting ||
+            pendingStatusIdsRef.current.has(task.id) ||
+            deletingTaskIdRef.current === task.id
+        ) {
             return;
         }
 
+        // Bloquea una segunda ejecución de la misma eliminación.
+        deletingTaskIdRef.current = task.id;
+
+        setTaskToDelete(null);
         setError('');
         setSuccess('');
         setIsSubmitting(true);
@@ -767,6 +861,8 @@ export default function TasksPage() {
                 ),
             );
         } finally {
+            deletingTaskIdRef.current = null;
+
             if (
                 mountedRef.current &&
                 sessionUserIdRef.current === operationUserId
@@ -1313,6 +1409,90 @@ export default function TasksPage() {
             >
                 Volver al panel
             </Link>
+
+            {taskToDelete && (
+                <div
+                    className="task-delete-modal-backdrop"
+                    onMouseDown={(event) => {
+                        if (
+                            event.target === event.currentTarget &&
+                            !isSubmitting
+                        ) {
+                            setTaskToDelete(null);
+                        }
+                    }}
+                >
+                    <section
+                        ref={deleteDialogRef}
+                        className="task-delete-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="task-delete-modal-title"
+                        aria-describedby="task-delete-modal-description"
+                    >
+                        <div
+                            className="task-delete-modal__icon"
+                            aria-hidden="true"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                focusable="false"
+                            >
+                                <path d="M12 3 2.8 19a1.4 1.4 0 0 0 1.2 2h16a1.4 1.4 0 0 0 1.2-2L12 3Z" />
+                                <path d="M12 9v4" />
+                                <path d="M12 17h.01" />
+                            </svg>
+                        </div>
+
+                        <div className="task-delete-modal__content">
+                            <span className="task-delete-modal__eyebrow">
+                                CONFIRMACIÓN
+                            </span>
+
+                            <h2 id="task-delete-modal-title">
+                                Eliminar tarea
+                            </h2>
+
+                            <p id="task-delete-modal-description">
+                                ¿Estás seguro de que deseas eliminar esta tarea?
+                                Esta acción no se puede deshacer.
+                            </p>
+
+                            <div className="task-delete-modal__task">
+                                <span>Tarea seleccionada</span>
+                                <strong>{taskToDelete.title}</strong>
+                            </div>
+                        </div>
+
+                        <div className="task-delete-modal__actions">
+                            <button
+                                ref={cancelDeleteButtonRef}
+                                type="button"
+                                className="task-button-secondary"
+                                onClick={() => setTaskToDelete(null)}
+                                disabled={isSubmitting}
+                            >
+                                Cancelar
+                            </button>
+
+                            <button
+                                type="button"
+                                className="task-delete-modal__confirm"
+                                aria-label={`Confirmar eliminación de ${taskToDelete.title}`}
+                                onClick={() => void handleConfirmDelete()}
+                                disabled={isSubmitting}
+                            >
+                                {isSubmitting ? 'Eliminando...' : 'Eliminar tarea'}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
         </main>
     );
 }

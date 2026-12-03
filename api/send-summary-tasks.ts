@@ -3,14 +3,12 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 import { getServerFirebaseApp } from './_firebaseAdmin.js';
 import { buildTaskSummaryEmail } from './_taskEmailContent.js';
-import { reserveSummaryEmailQuota } from './_emailRateLimit.js';
 import { sendTaskSummaryEmail } from './_sesEmailSender.js';
 
 type SummaryResponse = {
     ok: boolean;
     message: string;
     simulated?: boolean;
-    retryAfterSeconds?: number;
     summary?: {
         total: number;
         pendientes: number;
@@ -22,17 +20,13 @@ type SummaryResponse = {
 function jsonResponse(
     status: number,
     body: SummaryResponse,
-    retryAfterSeconds?: number,
 ): Response {
-    const headers: Record<string, string> = {
-        'Cache-Control': 'no-store',
-    };
-
-    if (retryAfterSeconds !== undefined) {
-        headers['Retry-After'] = String(retryAfterSeconds);
-    }
-
-    return Response.json(body, { status, headers });
+    return Response.json(body, {
+        status,
+        headers: {
+            'Cache-Control': 'no-store',
+        },
+    });
 }
 
 export default {
@@ -114,10 +108,8 @@ export default {
             });
         }
 
-        // En producción, SES requiere un remitente
-        // configurado y verificado.
-        // El destinatario será el correo verificado
-        // del usuario autenticado mediante Firebase.
+        // SES requiere un remitente configurado y verificado.
+        // El destinatario es el correo verificado del usuario autenticado.
         if (
             process.env.EMAIL_DELIVERY_MODE === 'ses' &&
             !process.env.AWS_SES_FROM_EMAIL?.trim()
@@ -153,8 +145,7 @@ export default {
             });
         }
 
-        // Modo seguro predeterminado:
-        // no realiza envíos ni consume cuota.
+        // Modo seguro predeterminado: no realiza envíos reales.
         if (process.env.EMAIL_DELIVERY_MODE !== 'ses') {
             return jsonResponse(200, {
                 ok: true,
@@ -165,35 +156,8 @@ export default {
             });
         }
 
-        // Reservar cuota antes de solicitar el envío real.
-        try {
-            const quota = await reserveSummaryEmailQuota(
-                db,
-                user.uid,
-            );
-
-            if (quota.allowed === false) {
-                return jsonResponse(
-                    429,
-                    {
-                        ok: false,
-                        message:
-                            'Has alcanzado el límite de solicitudes de resumen. Inténtalo más tarde.',
-                        retryAfterSeconds:
-                            quota.retryAfterSeconds,
-                    },
-                    quota.retryAfterSeconds,
-                );
-            }
-        } catch {
-            // Si falla Firestore, el envío no continúa.
-            return jsonResponse(503, {
-                ok: false,
-                message:
-                    'No fue posible verificar el límite de envíos. Inténtalo más tarde.',
-            });
-        }
-
+        // El usuario puede solicitar el resumen cuando lo necesite.
+        // No existe un límite de frecuencia impuesto por MateCode.
         try {
             const delivery = await sendTaskSummaryEmail(
                 user.email,

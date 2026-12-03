@@ -972,11 +972,7 @@ describe('Interfaz de gestión de tareas', () => {
         ).toBeInTheDocument();
     });
 
-    it('solicita confirmación antes de eliminar una tarea', async () => {
-        const confirmSpy = vi
-            .spyOn(window, 'confirm')
-            .mockReturnValue(false);
-
+    it('permite cancelar la eliminación desde el modal personalizado', async () => {
         renderTasksPage();
 
         await screen.findByText('Todavía no tienes tareas');
@@ -991,20 +987,46 @@ describe('Interfaz de gestión de tareas', () => {
             }),
         );
 
-        expect(confirmSpy).toHaveBeenCalledOnce();
+        const dialog = screen.getByRole('dialog', {
+            name: 'Eliminar tarea',
+        });
 
+        expect(
+            within(dialog).getByText('Tarea protegida'),
+        ).toBeInTheDocument();
+
+        fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Cancelar' }),
+        );
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(
             screen.getByRole('heading', { name: 'Tarea protegida' }),
         ).toBeInTheDocument();
-
-        expect(
-            firestoreMocks.deleteFirestoreTask,
-        ).not.toHaveBeenCalled();
+        expect(firestoreMocks.deleteFirestoreTask).not.toHaveBeenCalled();
     });
 
-    it('elimina la tarea cuando se confirma la acción', async () => {
-        vi.spyOn(window, 'confirm').mockReturnValue(true);
+    it('cierra el modal de eliminación con la tecla Escape', async () => {
+        renderTasksPage();
 
+        await screen.findByText('Todavía no tienes tareas');
+        await submitNewTask('Tarea para cancelar con Escape');
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Eliminar Tarea para cancelar con Escape',
+            }),
+        );
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(firestoreMocks.deleteFirestoreTask).not.toHaveBeenCalled();
+    });
+
+    it('elimina la tarea cuando se confirma desde el modal', async () => {
         renderTasksPage();
 
         await screen.findByText('Todavía no tienes tareas');
@@ -1018,6 +1040,16 @@ describe('Interfaz de gestión de tareas', () => {
         fireEvent.click(
             screen.getByRole('button', {
                 name: 'Eliminar Tarea para eliminar',
+            }),
+        );
+
+        const dialog = screen.getByRole('dialog', {
+            name: 'Eliminar tarea',
+        });
+
+        fireEvent.click(
+            within(dialog).getByRole('button', {
+                name: 'Confirmar eliminación de Tarea para eliminar',
             }),
         );
 
@@ -1038,6 +1070,7 @@ describe('Interfaz de gestión de tareas', () => {
         expect(
             screen.getByText('Todavía no tienes tareas'),
         ).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('vuelve a cargar las tareas de Firestore al montar la página nuevamente', async () => {

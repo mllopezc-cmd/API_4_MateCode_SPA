@@ -707,3 +707,236 @@
         transform: none;
     }
 }
+
+/* Modal de confirmación de eliminación */
+
+.task-delete-modal-backdrop {
+    position: fixed;
+    z-index: 1200;
+    inset: 0;
+
+    display: grid;
+    place-items: center;
+
+    padding: 20px;
+
+    background: rgb(8 6 15 / 72%);
+    backdrop-filter: blur(5px);
+}
+
+.tasks-page--premium .task-delete-modal {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+
+    width: min(100%, 470px);
+    max-height: min(90vh, 620px);
+    overflow-y: auto;
+
+    margin: 0;
+    padding: clamp(22px, 4vw, 30px);
+
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+
+    box-shadow: 0 24px 80px rgb(0 0 0 / 42%);
+}
+
+.tasks-page--premium .task-delete-modal__icon {
+    display: grid;
+    place-items: center;
+
+    width: 46px;
+    height: 46px;
+
+    border: 1px solid color-mix(in srgb,
+            var(--color-danger) 30%,
+            var(--color-border));
+    border-radius: 14px;
+
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+}
+
+.tasks-page--premium .task-delete-modal__icon svg {
+    width: 23px;
+    height: 23px;
+}
+
+.tasks-page--premium .task-delete-modal__content {
+    min-width: 0;
+}
+
+.tasks-page--premium .task-delete-modal__eyebrow {
+    display: block;
+    margin: 2px 0 7px;
+
+    color: var(--color-danger);
+
+    font-size: 0.69rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+}
+
+.tasks-page--premium .task-delete-modal h2 {
+    margin: 0 0 9px;
+
+    color: var(--color-text);
+
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.tasks-page--premium .task-delete-modal__content>p {
+    margin: 0;
+
+    color: var(--color-muted);
+
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.tasks-page--premium .task-delete-modal__task {
+    display: grid;
+    gap: 5px;
+
+    min-width: 0;
+    margin-top: 18px;
+    padding: 12px 14px;
+
+    border: 1px solid color-mix(in srgb,
+            var(--color-danger) 28%,
+            var(--color-border));
+    border-radius: 11px;
+
+    background: var(--color-danger-soft);
+}
+
+.tasks-page--premium .task-delete-modal__task span {
+    color: var(--color-muted);
+
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+.tasks-page--premium .task-delete-modal__task strong {
+    overflow-wrap: anywhere;
+
+    color: var(--color-danger);
+
+    font-size: 0.94rem;
+    font-weight: 750;
+    line-height: 1.45;
+}
+
+.tasks-page--premium .task-delete-modal__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+
+    grid-column: 1 / -1;
+
+    margin-top: 4px;
+}
+
+.tasks-page--premium .task-delete-modal__actions button {
+    min-width: 116px;
+    min-height: 44px;
+    padding: 10px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 750;
+
+    cursor: pointer;
+
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 160ms ease;
+}
+
+.tasks-page--premium .task-delete-modal__actions .task-button-secondary {
+    border-color: var(--color-border);
+
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.tasks-page--premium .task-delete-modal__actions .task-button-secondary:hover {
+    border-color: var(--color-focus);
+    background: var(--color-soft-hover);
+}
+
+.tasks-page--premium .task-delete-modal__confirm {
+    border-color: var(--color-primary);
+
+    background: var(--color-primary);
+    color: #ffffff;
+}
+
+.tasks-page--premium .task-delete-modal__confirm:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    transform: translateY(-1px);
+}
+
+.tasks-page--premium .task-delete-modal__actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.tasks-page--premium .task-delete-modal__actions button:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+    .task-delete-modal-backdrop {
+        padding: 14px;
+    }
+
+    .tasks-page--premium .task-delete-modal {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 13px;
+
+        padding: 22px 18px;
+        border-radius: 17px;
+    }
+
+    .tasks-page--premium .task-delete-modal__icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .tasks-page--premium .task-delete-modal__actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+        margin-top: 6px;
+    }
+
+    .tasks-page--premium .task-delete-modal__actions button {
+        min-width: 0;
+        width: 100%;
+        padding-inline: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tasks-page--premium .task-delete-modal__actions button {
+        transition: none;
+    }
+
+    .tasks-page--premium .task-delete-modal__confirm:hover:not(:disabled) {
+        transform: none;
+    }
+}

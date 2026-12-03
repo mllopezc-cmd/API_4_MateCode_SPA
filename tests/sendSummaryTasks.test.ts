@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
     getUser: vi.fn(),
     getTasks: vi.fn(),
     documentId: vi.fn(),
-    reserveSummaryEmailQuota: vi.fn(),
     sendTaskSummaryEmail: vi.fn(),
 }));
 
@@ -59,11 +58,6 @@ vi.mock('firebase-admin/firestore', () => ({
     }),
 }));
 
-vi.mock('../api/_emailRateLimit', () => ({
-    reserveSummaryEmailQuota:
-        mocks.reserveSummaryEmailQuota,
-}));
-
 vi.mock('../api/_sesEmailSender', () => ({
     sendTaskSummaryEmail:
         mocks.sendTaskSummaryEmail,
@@ -96,10 +90,6 @@ describe('API segura de resumen de tareas', () => {
             'AWS_SES_FROM_EMAIL',
             'usuario@example.com',
         );
-
-        mocks.reserveSummaryEmailQuota.mockResolvedValue({
-            allowed: true,
-        });
 
         mocks.sendTaskSummaryEmail.mockResolvedValue({
             status: 'accepted',
@@ -237,15 +227,12 @@ describe('API segura de resumen de tareas', () => {
         expect(mocks.getTasks).not.toHaveBeenCalled();
     });
 
-    it('no consume cuota ni envía correos en modo simulado', async () => {
+    it('no envía correos reales en modo simulado', async () => {
         const response = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
         );
 
         expect(response.status).toBe(200);
-
-        expect(mocks.reserveSummaryEmailQuota)
-            .not.toHaveBeenCalled();
 
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
@@ -255,7 +242,7 @@ describe('API segura de resumen de tareas', () => {
         expect(body.simulated).toBe(true);
     });
 
-    it('reserva cuota y solicita el envío al correo autenticado', async () => {
+    it('solicita el envío al correo verificado del usuario autenticado', async () => {
         vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
 
         const response = await handler.fetch(
@@ -263,12 +250,6 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(200);
-
-        expect(mocks.reserveSummaryEmailQuota)
-            .toHaveBeenCalledWith(
-                expect.anything(),
-                'usuario-a',
-            );
 
         expect(mocks.sendTaskSummaryEmail)
             .toHaveBeenCalledWith(
@@ -285,46 +266,37 @@ describe('API segura de resumen de tareas', () => {
         expect(body.simulated).toBe(false);
     });
 
-    it('devuelve 429 cuando se agotó la cuota', async () => {
+    it('permite solicitar varios resúmenes consecutivos', async () => {
         vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
 
-        mocks.reserveSummaryEmailQuota.mockResolvedValue({
-            allowed: false,
-            retryAfterSeconds: 540,
-        });
-
-        const response = await handler.fetch(
+        const firstResponse = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
         );
 
-        expect(response.status).toBe(429);
-
-        expect(response.headers.get('Retry-After'))
-            .toBe('540');
-
-        const body = await response.json();
-
-        expect(body.retryAfterSeconds).toBe(540);
-
-        expect(mocks.sendTaskSummaryEmail)
-            .not.toHaveBeenCalled();
-    });
-
-    it('impide el envío cuando falla la reserva de cuota', async () => {
-        vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
-
-        mocks.reserveSummaryEmailQuota.mockRejectedValue(
-            new Error('Firestore no disponible'),
-        );
-
-        const response = await handler.fetch(
+        const secondResponse = await handler.fetch(
             makeRequest('POST', 'Bearer token-valido'),
         );
 
-        expect(response.status).toBe(503);
+        expect(firstResponse.status).toBe(200);
+        expect(secondResponse.status).toBe(200);
 
-        expect(mocks.sendTaskSummaryEmail)
-            .not.toHaveBeenCalled();
+        expect(mocks.sendTaskSummaryEmail).toHaveBeenCalledTimes(2);
+
+        expect(mocks.sendTaskSummaryEmail).toHaveBeenNthCalledWith(
+            1,
+            'usuario@example.com',
+            expect.objectContaining({
+                subject: 'MateCode | Resumen de tus tareas',
+            }),
+        );
+
+        expect(mocks.sendTaskSummaryEmail).toHaveBeenNthCalledWith(
+            2,
+            'usuario@example.com',
+            expect.objectContaining({
+                subject: 'MateCode | Resumen de tus tareas',
+            }),
+        );
     });
 
     it('controla un error del servicio SES', async () => {
@@ -379,7 +351,7 @@ describe('API segura de resumen de tareas', () => {
         expect(body.ok).toBe(false);
     });
 
-    it('nunca reserva cuota si el usuario no está autenticado', async () => {
+    it('no envía el resumen si el usuario no está autenticado', async () => {
         vi.stubEnv('EMAIL_DELIVERY_MODE', 'ses');
 
         const response = await handler.fetch(
@@ -387,9 +359,6 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(401);
-
-        expect(mocks.reserveSummaryEmailQuota)
-            .not.toHaveBeenCalled();
 
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
@@ -409,12 +378,6 @@ describe('API segura de resumen de tareas', () => {
 
         expect(response.status).toBe(200);
 
-        expect(mocks.reserveSummaryEmailQuota)
-            .toHaveBeenCalledWith(
-                expect.anything(),
-                'usuario-a',
-            );
-
         expect(mocks.sendTaskSummaryEmail)
             .toHaveBeenCalledWith(
                 'usuario@example.com',
@@ -431,9 +394,6 @@ describe('API segura de resumen de tareas', () => {
         );
 
         expect(response.status).toBe(503);
-
-        expect(mocks.reserveSummaryEmailQuota)
-            .not.toHaveBeenCalled();
 
         expect(mocks.sendTaskSummaryEmail)
             .not.toHaveBeenCalled();
